@@ -167,6 +167,8 @@ export type Database = {
           home_faqs: Json
           home_faqs_heading: string
           home_faqs_title: string
+          home_contact_heading: string
+          home_contact_description: string
           badge: string
           github_url: string
           id: number
@@ -183,6 +185,8 @@ export type Database = {
           home_faqs?: Json
           home_faqs_heading?: string
           home_faqs_title?: string
+          home_contact_heading?: string
+          home_contact_description?: string
           badge?: string
           github_url?: string
           id?: number
@@ -199,6 +203,8 @@ export type Database = {
           home_faqs?: Json
           home_faqs_heading?: string
           home_faqs_title?: string
+          home_contact_heading?: string
+          home_contact_description?: string
           badge?: string
           github_url?: string
           id?: number

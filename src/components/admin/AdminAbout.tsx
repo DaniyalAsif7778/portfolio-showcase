@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { adminCall } from '@/lib/adminApi';
 import { useSiteSettings, AboutContent } from '@/hooks/useSiteSettings';
+import { FieldLabel } from '@/components/admin/FieldHelp';
 
 const AdminAbout = () => {
   const { settings, loading, reload, error } = useSiteSettings();
@@ -48,22 +49,22 @@ const AdminAbout = () => {
       <div className="glass-card p-6 grid gap-5 sm:grid-cols-2">
         <h2 className="sm:col-span-2 text-lg font-semibold">Page headings</h2>
         <label className="space-y-1 text-sm">
-          Main title
+          <FieldLabel label="About page title" description="Main heading at the top of the public About page." />
           <Input value={form.heading} onChange={(e) => set('heading')(e.target.value)} />
         </label>
         <label className="space-y-1 text-sm">
-          Subtitle
+          <FieldLabel label="About page subtitle" description="Short supporting line shown under the About page heading." />
           <Input value={form.subtitle} onChange={(e) => set('subtitle')(e.target.value)} />
         </label>
         <label className="space-y-1 text-sm sm:col-span-2">
-          "Who I Am" card title
+          <FieldLabel label="Profile card heading" description="Heading above the main biography card on the About page." />
           <Input value={form.whoTitle} onChange={(e) => set('whoTitle')(e.target.value)} />
         </label>
       </div>
 
       {/* Paragraphs */}
       <div className="glass-card p-6 space-y-4">
-        <h2 className="text-lg font-semibold">Your story</h2>
+        <h2 className="text-lg font-semibold">Your story <FieldLabel label="Biography paragraphs" description="These paragraphs make up the main story on your About page. Add, remove, or reorder them to control how it reads." /></h2>
         {form.paragraphs.map((p, i) => (
           <div key={i} className="relative">
             <Textarea
@@ -100,15 +101,15 @@ const AdminAbout = () => {
       <div className="glass-card p-6 grid gap-5 sm:grid-cols-3">
         <h2 className="sm:col-span-3 text-lg font-semibold">Contact details</h2>
         <label className="space-y-1 text-sm">
-          Location
+          <FieldLabel label="Location" description="City and country displayed in your public contact details." />
           <Input value={form.location} onChange={(e) => set('location')(e.target.value)} />
         </label>
         <label className="space-y-1 text-sm">
-          Email
+          <FieldLabel label="Contact email" description="Public email address shown on your About page and used by the email link." />
           <Input type="email" value={form.email} onChange={(e) => set('email')(e.target.value)} />
         </label>
         <label className="space-y-1 text-sm">
-          Phone
+          <FieldLabel label="Phone number" description="Public phone number shown in your contact details. Leave blank to omit it." />
           <Input value={form.phone} onChange={(e) => set('phone')(e.target.value)} />
         </label>
       </div>
@@ -130,7 +131,7 @@ const AdminAbout = () => {
         {form.education.map((e, i) => (
           <div key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_180px_auto] items-end">
             <label className="space-y-1 text-sm">
-              Degree
+              <FieldLabel label={`Degree ${i + 1}`} description="Degree or qualification shown in the education list." />
               <Input
                 value={e.title}
                 onChange={(ev) => {
@@ -141,7 +142,7 @@ const AdminAbout = () => {
               />
             </label>
             <label className="space-y-1 text-sm">
-              School
+              <FieldLabel label={`Institution ${i + 1}`} description="School, college, or university for this education entry." />
               <Input
                 value={e.school}
                 onChange={(ev) => {
@@ -152,7 +153,7 @@ const AdminAbout = () => {
               />
             </label>
             <label className="space-y-1 text-sm">
-              Dates
+              <FieldLabel label={`Study period ${i + 1}`} description="Date range shown beside the qualification, for example 2021–2025." />
               <Input
                 value={e.period}
                 onChange={(ev) => {

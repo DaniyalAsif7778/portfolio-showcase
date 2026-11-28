@@ -36,6 +36,8 @@ export type SiteSettings = {
   home_faqs: { question: string; answer: string }[];
   home_faqs_heading: string;
   home_faqs_title: string;
+  home_contact_heading: string;
+  home_contact_description: string;
 };
 
 export const linkedinProfileUrl = 'https://www.linkedin.com/in/daniyal-asif-25ba10332/';
@@ -80,6 +82,8 @@ export const defaultSettings: SiteSettings = {
   home_faqs: [],
   home_faqs_heading: '',
   home_faqs_title: '',
+  home_contact_heading: 'Have a good idea?\nLet’s make it real.',
+  home_contact_description: 'I’m open to thoughtful collaborations, frontend opportunities, and projects that make the web easier to use.',
 };
 
 export const useSiteSettings = () => {

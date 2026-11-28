@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { adminCall, adminUpload } from '@/lib/adminApi';
 import { useSiteSettings, SiteSettings } from '@/hooks/useSiteSettings';
+import FieldHelp, { FieldLabel } from '@/components/admin/FieldHelp';
 
 const AdminHome = () => {
   const { settings, loading, reload, error } = useSiteSettings();
@@ -40,9 +41,9 @@ const AdminHome = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image } = form;
+      const { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_contact_heading, home_contact_description } = form;
       const home_faqs = homeFaqs.filter((item) => item.question.trim() || item.answer.trim());
-      await adminCall({ action: 'settings_update', settings: { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_faqs, home_faqs_heading: form.home_faqs_heading, home_faqs_title: form.home_faqs_title } });
+      await adminCall({ action: 'settings_update', settings: { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_faqs, home_faqs_heading: form.home_faqs_heading, home_faqs_title: form.home_faqs_title, home_contact_heading, home_contact_description } });
       await reload();
       toast({ title: 'Site profile saved', description: 'The homepage and profile page now use these values.' });
     } catch (err: unknown) {
@@ -63,9 +64,14 @@ const AdminHome = () => {
   if (error) return <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive">Could not load saved profile content: {error}</div>;
 
   return (
-    <form onSubmit={save} className="glass-card p-6 grid gap-5 sm:grid-cols-2">
-      <div className="sm:col-span-2 flex items-center gap-5">
-        <div className="sm:col-span-2 grid gap-5 md:grid-cols-[1fr_1.6fr]">
+    <form onSubmit={save} className="admin-settings-form glass-card p-5 sm:p-7">
+      <header className="admin-form-heading">
+        <div><p className="eyebrow">Homepage editor</p><h2>Update your public homepage</h2></div>
+        <p>Changes publish to the portfolio after you save.</p>
+      </header>
+      <section className="admin-form-section" aria-labelledby="admin-home-profile-title">
+        <div className="admin-form-section__heading"><h3 id="admin-home-profile-title">Profile and hero</h3><p>Set the identity, headline, and profile links visitors see first.</p></div>
+        <div className="admin-home-media-grid">
           <div className="flex items-center gap-4 rounded-xl border border-border p-4">
             <img src={form.profile_image || '/daniyal-profile.png'} alt="Profile preview" className="h-20 w-20 rounded-full object-cover border border-border" />
             <div className="space-y-2">
@@ -92,47 +98,58 @@ const AdminHome = () => {
             </div>
           </div>
         </div>
-      </div>
+        <div className="admin-form-grid">
       <label className="space-y-1 text-sm">
-        Name *
+        <FieldLabel label="Public display name *" description="Your name as it appears in the homepage hero, navigation, and footer." />
         <Input value={form.name} onChange={set('name')} required />
       </label>
       <label className="space-y-1 text-sm">
-        Badge (small label above name)
+        <FieldLabel label="Role badge" description="Short role text shown beside or above your name, such as MERN Stack Developer." />
         <Input value={form.badge} onChange={set('badge')} />
       </label>
       <label className="space-y-1 text-sm sm:col-span-2">
-        Tagline
+        <FieldLabel label="Hero tagline" description="The prominent headline on the homepage. Keep it brief enough to fit on a few lines." />
         <Input value={form.tagline} onChange={set('tagline')} />
       </label>
       <label className="space-y-1 text-sm sm:col-span-2">
-        Intro
+        <FieldLabel label="Homepage introduction" description="A short introduction shown under your hero headline. This is separate from your longer About page story." />
         <Textarea rows={4} value={form.intro} onChange={set('intro')} />
       </label>
       <label className="space-y-1 text-sm">
-        GitHub link
+        <FieldLabel label="GitHub profile URL" description="Public URL to your GitHub profile. Used by profile and contact links." />
         <Input value={form.github_url} onChange={set('github_url')} />
       </label>
       <label className="space-y-1 text-sm">
-        LinkedIn link
+        <FieldLabel label="LinkedIn profile URL" description="Public URL to your LinkedIn profile. Leave blank to hide LinkedIn links." />
         <Input value={form.linkedin_url} onChange={set('linkedin_url')} />
       </label>
+        </div>
+      </section>
+      <section className="admin-form-section" aria-labelledby="admin-home-contact-title">
+        <div className="admin-form-section__heading"><h3 id="admin-home-contact-title">Homepage contact callout</h3><p>Edit the heading and supporting text above your contact links.</p></div>
+        <div className="admin-form-grid">
+          <label className="space-y-1 text-sm sm:col-span-2"><FieldLabel label="Contact section heading" description="The large call-to-action heading shown near the bottom of the homepage." /><Textarea rows={2} value={form.home_contact_heading} onChange={set('home_contact_heading')} maxLength={200} /></label>
+          <label className="space-y-1 text-sm sm:col-span-2"><FieldLabel label="Contact section description" description="Supporting sentence under the contact heading. Explain the kinds of work or collaboration you welcome." /><Textarea rows={3} value={form.home_contact_description} onChange={set('home_contact_description')} maxLength={600} /></label>
+        </div>
+      </section>
+      <section className="admin-form-section" aria-labelledby="admin-home-faq-title">
       <div className="space-y-3 text-sm sm:col-span-2">
-        <p className="font-medium">Home page FAQs <span className="font-normal text-muted-foreground">(leave the list empty to hide the section)</span></p>
-        <Input placeholder="Small heading" value={form.home_faqs_heading} onChange={set('home_faqs_heading')} />
-        <Input placeholder="Section title" value={form.home_faqs_title} onChange={set('home_faqs_title')} />
+        <p className="font-medium" id="admin-home-faq-title">Home page FAQs <span className="font-normal text-muted-foreground">(leave the list empty to hide the section)</span> <FieldHelp label="Homepage FAQs" description="These questions belong only to the homepage. Project FAQs are edited inside each project's detail editor." /></p>
+        <label className="space-y-1 text-sm"><FieldLabel label="FAQ eyebrow" description="Small label above the FAQ heading, for example Common Questions." /><Input placeholder="Small heading" value={form.home_faqs_heading} onChange={set('home_faqs_heading')} /></label>
+        <label className="space-y-1 text-sm"><FieldLabel label="FAQ section title" description="Main heading displayed above the homepage FAQ list." /><Input placeholder="Section title" value={form.home_faqs_title} onChange={set('home_faqs_title')} /></label>
         {homeFaqs.map((faq, index) => (
           <div key={index} className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1.5fr_auto]">
-            <Input aria-label={`FAQ ${index + 1} question`} placeholder="Question" value={faq.question} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, question: e.target.value } : item))} />
-            <Textarea aria-label={`FAQ ${index + 1} answer`} placeholder="Answer" rows={2} value={faq.answer} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, answer: e.target.value } : item))} />
+            <label className="space-y-1 text-sm"><FieldLabel label={`Question ${index + 1}`} description="Write the question visitors will see in the homepage FAQ section." /><Input aria-label={`FAQ ${index + 1} question`} placeholder="Question" value={faq.question} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, question: e.target.value } : item))} /></label>
+            <label className="space-y-1 text-sm"><FieldLabel label={`Answer ${index + 1}`} description="Answer this homepage question clearly. Leave both question and answer blank to omit this item when saving." /><Textarea aria-label={`FAQ ${index + 1} answer`} placeholder="Answer" rows={2} value={faq.answer} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, answer: e.target.value } : item))} /></label>
             <Button type="button" variant="ghost" size="icon" aria-label={`Remove FAQ ${index + 1}`} onClick={() => setHomeFaqs((items) => items.filter((_, i) => i !== index))}><Trash2 size={16} /></Button>
           </div>
         ))}
         <Button type="button" variant="outline" onClick={() => setHomeFaqs((items) => [...items, { question: '', answer: '' }])}><Plus size={16} className="mr-2" /> Add FAQ</Button>
       </div>
-      <Button type="submit" className="sm:col-span-2" disabled={saving || uploading !== null}>
+      </section>
+      <div className="admin-form-submit"><Button type="submit" disabled={saving || uploading !== null}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Homepage'}
-      </Button>
+      </Button></div>
     </form>
   );
 };

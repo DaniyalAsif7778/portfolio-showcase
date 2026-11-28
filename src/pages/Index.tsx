@@ -700,13 +700,10 @@ const Index = () => {
               <div>
                 
                 <h2 id="contact-title" className="contact-title">
-                  Have a good idea?
-                  <br />
-                  Let’s make it real.
+                  {settings.home_contact_heading ?? "Have a good idea?\nLet’s make it real."}
                 </h2>
                 <p className="mt-5 max-w-xl leading-7 text-muted-foreground">
-                  I’m open to thoughtful collaborations, frontend opportunities,
-                  and projects that make the web easier to use.
+                  {settings.home_contact_description ?? "I’m open to thoughtful collaborations, frontend opportunities, and projects that make the web easier to use."}
                 </p>
               </div>
               <div className="contact-actions">

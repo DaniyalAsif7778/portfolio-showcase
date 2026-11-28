@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { adminCall } from '@/lib/adminApi';
+import { FieldLabel } from '@/components/admin/FieldHelp';
+import { SKILL_CATEGORY_PRESETS, SKILL_NAME_PRESETS } from '@/components/admin/presets';
 
 type Skill = {
   id: string;
@@ -97,25 +99,33 @@ const AdminSkills = () => {
             </Button>
           </div>
           <label className="space-y-1 text-sm">
-            Name *
+            <FieldLabel label="Skill name *" description="The technology or capability shown on your public Skills section. Choose a suggestion or enter your own." />
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <div className="admin-preset-list" aria-label="Suggested skill names">
+              {SKILL_NAME_PRESETS.filter((name) => !skills.some((skill) => skill.name.toLowerCase() === name.toLowerCase()) || name === form.name).map((name) => (
+                <button key={name} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, name }))}>{name}</button>
+              ))}
+            </div>
           </label>
           <label className="space-y-1 text-sm">
-            Category
+            <FieldLabel label="Skill category" description="Groups related skills together on the public page. Pick a common category or type a custom one." />
             <Input list="skill-category-options" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Frontend" />
-            <datalist id="skill-category-options">{skillGroups.map((category) => <option value={category} key={category} />)}</datalist>
+            <datalist id="skill-category-options">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...skillGroups])).map((category) => <option value={category} key={category} />)}</datalist>
+            <div className="admin-preset-list" aria-label="Suggested skill categories">
+              {SKILL_CATEGORY_PRESETS.map((category) => <button key={category} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, category }))}>{category}</button>)}
+            </div>
           </label>
           <label className="space-y-1 text-sm">
-            Color (e.g. hsl(174 72% 56%) or #22d3ee)
+            <FieldLabel label="Accent color" description="CSS color for the skill marker. Use a color name, hex value, or HSL value; the default matches the site theme." />
             <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
           </label>
           <label className="space-y-1 text-sm">
-            Display order
+            <FieldLabel label="Display order" description="Skills with smaller numbers appear earlier within their category." />
             <Input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} />
           </label>
           <label className="flex items-center gap-2 text-sm mt-6">
             <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
-            Show on homepage
+            <FieldLabel label="Feature on homepage" description="When selected, this skill appears in the homepage Skills section. If any skills are featured, only featured skills are shown there." />
           </label>
           <Button type="submit" className="sm:col-span-2" disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? 'Save Changes' : 'Add Skill'}

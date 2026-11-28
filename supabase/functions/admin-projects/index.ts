@@ -459,6 +459,8 @@ Deno.serve(async (req) => {
         }
         if (typeof s.home_faqs_heading === "string") update.home_faqs_heading = str(s.home_faqs_heading, 200);
         if (typeof s.home_faqs_title === "string") update.home_faqs_title = str(s.home_faqs_title, 200);
+        if (typeof s.home_contact_heading === "string") update.home_contact_heading = str(s.home_contact_heading, 200);
+        if (typeof s.home_contact_description === "string") update.home_contact_description = str(s.home_contact_description, 600);
         if (about_payload) update.about_content = about_payload;
 
         const { data, error } = await supabase.from("site_settings").update(update).eq("id", 1).select("id").maybeSingle();
