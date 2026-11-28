@@ -363,6 +363,17 @@ Deno.serve(async (req) => {
       }
 
       // ----- skills -----
+      case "skill_category_create": {
+        const name = str(body?.name, 80).trim();
+        if (!name) return fail("Category name is required", 400);
+        const { data, error } = await supabase.from("skill_categories").insert({
+          name,
+          sort_order: int(body?.sort_order, -100000, 100000, 0),
+        }).select("id, name, sort_order").single();
+        if ((error as { code?: string } | null)?.code === "23505") return fail("That category already exists", 400);
+        if (error) return fail("Could not create category", 500, error);
+        return json({ success: true, category: data });
+      }
       case "skill_create":
       case "skill_update": {
         const s = body?.skill ?? {};

@@ -287,10 +287,10 @@ const Admin = () => {
     }
   };
 
-  const addTech = () => {
-    const t = techInput.trim();
-    if (t && !form.techStack.includes(t)) {
-      setForm({ ...form, techStack: [...form.techStack, t] });
+  const addTech = (suggested?: string) => {
+    const technology = (suggested ?? techInput).trim();
+    if (technology && !form.techStack.some((item) => item.toLowerCase() === technology.toLowerCase())) {
+      setForm((current) => ({ ...current, techStack: [...current.techStack, technology] }));
       setTechInput("");
     }
   };
@@ -1057,6 +1057,7 @@ const Admin = () => {
                 </label>
                 <div className="flex gap-2">
                   <Input
+                    aria-label="Add a technology to this project"
                     placeholder="e.g. React"
                     value={techInput}
                     onChange={(e) => setTechInput(e.target.value)}
@@ -1071,13 +1072,15 @@ const Admin = () => {
                     type="button"
                     variant="outline"
                     size="icon"
-                    onClick={addTech}
+                    onClick={() => addTech()}
+                    aria-label="Add technology"
+                    title="Add technology"
                   >
                     <Plus size={18} />
                   </Button>
                 </div>
                 <div className="admin-preset-list" aria-label="Suggested technologies">
-                  {TECH_STACK_PRESETS.filter((tech) => !form.techStack.includes(tech)).map((tech) => <button key={tech} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, techStack: [...current.techStack, tech] }))}>{tech}</button>)}
+                  {TECH_STACK_PRESETS.filter((tech) => !form.techStack.some((item) => item.toLowerCase() === tech.toLowerCase())).map((tech) => <button key={tech} type="button" className="admin-preset" aria-label={`Add ${tech} to technology stack`} onClick={() => addTech(tech)}>{tech}</button>)}
                 </div>
                 {form.techStack.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">

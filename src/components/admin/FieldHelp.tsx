@@ -6,7 +6,7 @@ type FieldHelpProps = {
 };
 
 const FieldHelp = ({ label, description }: FieldHelpProps) => (
-  <span className="admin-field-help group" tabIndex={0} aria-label={`${label} help`}>
+  <span className="admin-field-help group" tabIndex={0} title={description} aria-label={`${label} help`}>
     <Info size={14} aria-hidden="true" />
     <span className="admin-field-help__tooltip" role="tooltip">{description}</span>
   </span>

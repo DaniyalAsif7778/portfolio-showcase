@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -18,28 +18,44 @@ type Skill = {
   sort_order: number;
 };
 
+type SkillCategory = { id: string; name: string; sort_order: number };
 const empty = { name: '', percentage: 80, color: 'hsl(174 72% 56%)', category: 'Frontend', featured: false, sort_order: 0 };
+const skillCategory = (name: string) => {
+  if (['Node.js', 'Express.js', 'REST APIs'].includes(name)) return 'Backend';
+  if (['MongoDB', 'Supabase'].includes(name)) return 'Database';
+  if (['Git & GitHub'].includes(name)) return 'DevOps & Tools';
+  return 'Frontend';
+};
 
 const AdminSkills = () => {
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [categories, setCategories] = useState<SkillCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...empty });
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [categoryEditorOpen, setCategoryEditorOpen] = useState(false);
+  const [categoryName, setCategoryName] = useState('');
+  const [savingCategory, setSavingCategory] = useState(false);
   const { toast } = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('skills').select('*').order('sort_order');
-    if (error) toast({ title: 'Error', description: 'Could not load skills.', variant: 'destructive' });
-    else setSkills((data || []) as Skill[]);
+    const [skillsResult, categoriesResult] = await Promise.all([
+      supabase.from('skills').select('*').order('sort_order'),
+      supabase.from('skill_categories').select('id, name, sort_order').order('sort_order'),
+    ]);
+    if (skillsResult.error) toast({ title: 'Could not load skills', description: skillsResult.error.message, variant: 'destructive' });
+    else setSkills((skillsResult.data || []) as Skill[]);
+    if (categoriesResult.error) {
+      // Existing skill groups remain usable if the category migration has not reached this database yet.
+      setCategories([]);
+    } else setCategories((categoriesResult.data || []) as SkillCategory[]);
     setLoading(false);
   }, [toast]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const startNew = (category = empty.category) => {
     setEditingId(null);
@@ -47,119 +63,114 @@ const AdminSkills = () => {
     setOpen(true);
   };
 
-  const startEdit = (s: Skill) => {
-    setEditingId(s.id);
-    setForm({ name: s.name, percentage: s.percentage, color: s.color, category: s.category, featured: s.featured, sort_order: s.sort_order });
+  const startEdit = (skill: Skill) => {
+    setEditingId(skill.id);
+    setForm({ name: skill.name, percentage: skill.percentage, color: skill.color, category: skill.category, featured: skill.featured, sort_order: skill.sort_order });
     setOpen(true);
   };
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveCategory = async (event: FormEvent) => {
+    event.preventDefault();
+    const name = categoryName.trim();
+    if (!name) return;
+    setSavingCategory(true);
+    try {
+      const result = await adminCall({ action: 'skill_category_create', name, sort_order: categories.length * 10 + 10 }) as { category: SkillCategory };
+      setCategories((items) => [...items, result.category]);
+      setCategoryName('');
+      setCategoryEditorOpen(false);
+      toast({ title: 'Category added', description: 'Add skills to this group using its Add skill button.' });
+    } catch (error) {
+      toast({ title: 'Could not add category', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
     setSaving(true);
     try {
       await adminCall(editingId ? { action: 'skill_update', id: editingId, skill: form } : { action: 'skill_create', skill: form });
       toast({ title: editingId ? 'Skill updated' : 'Skill added' });
       setOpen(false);
-      void load();
-    } catch (err: unknown) {
-      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Could not save skill.', variant: 'destructive' });
+      await load();
+    } catch (error) {
+      toast({ title: 'Could not save skill', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
   };
 
-  const remove = async (s: Skill) => {
-    if (!confirm(`Delete skill "${s.name}"?`)) return;
+  const remove = async (skill: Skill) => {
+    if (!confirm(`Delete skill "${skill.name}"?`)) return;
     try {
-      await adminCall({ action: 'skill_delete', id: s.id });
+      await adminCall({ action: 'skill_delete', id: skill.id });
       toast({ title: 'Skill deleted' });
-      void load();
-    } catch (err: unknown) {
-      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Could not delete skill.', variant: 'destructive' });
+      await load();
+    } catch (error) {
+      toast({ title: 'Could not delete skill', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
     }
   };
 
-  const skillGroups = Array.from(new Set(skills.map((skill) => skill.category || 'Other')));
+  const categoryNames = Array.from(new Set([
+    ...categories.map((category) => category.name),
+    ...skills.map((skill) => skill.category || 'Other'),
+  ]));
+  const orderedCategories = categoryNames.sort((a, b) => {
+    const aOrder = categories.find((category) => category.name === a)?.sort_order ?? Number.MAX_SAFE_INTEGER;
+    const bOrder = categories.find((category) => category.name === b)?.sort_order ?? Number.MAX_SAFE_INTEGER;
+    return aOrder - bOrder || a.localeCompare(b);
+  });
+  const existingSkillNames = new Set(skills.filter((skill) => skill.id !== editingId).map((skill) => skill.name.toLowerCase()));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">{skills.length} skills</p>
-        <Button onClick={() => startNew()}>
-          <Plus size={18} className="mr-2" /> New Skill
-        </Button>
-      </div>
+    <div className="admin-skills-page">
+      <section className="admin-skill-toolbar" aria-label="Skill categories">
+        <div><p className="eyebrow">Organize skills</p><h2>Skill categories <span>{orderedCategories.length}</span></h2><p>Categories group related skills on your public portfolio.</p></div>
+        <Button type="button" onClick={() => { setCategoryEditorOpen((openState) => !openState); setOpen(false); }}><Plus size={17} className="mr-2" />Add category</Button>
+      </section>
 
-      {open && (
-        <form onSubmit={save} className="glass-card p-6 grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2 flex justify-between items-center">
-            <h2 className="font-display font-semibold">{editingId ? 'Edit Skill' : 'New Skill'}</h2>
-            <Button type="button" size="icon" variant="ghost" aria-label="Close" onClick={() => setOpen(false)}>
-              <X size={16} />
-            </Button>
-          </div>
-          <label className="space-y-1 text-sm">
-            <FieldLabel label="Skill name *" description="The technology or capability shown on your public Skills section. Choose a suggestion or enter your own." />
-            <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-            <div className="admin-preset-list" aria-label="Suggested skill names">
-              {SKILL_NAME_PRESETS.filter((name) => !skills.some((skill) => skill.name.toLowerCase() === name.toLowerCase()) || name === form.name).map((name) => (
-                <button key={name} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, name }))}>{name}</button>
-              ))}
-            </div>
-          </label>
-          <label className="space-y-1 text-sm">
-            <FieldLabel label="Skill category" description="Groups related skills together on the public page. Pick a common category or type a custom one." />
-            <Input list="skill-category-options" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Frontend" />
-            <datalist id="skill-category-options">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...skillGroups])).map((category) => <option value={category} key={category} />)}</datalist>
-            <div className="admin-preset-list" aria-label="Suggested skill categories">
-              {SKILL_CATEGORY_PRESETS.map((category) => <button key={category} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, category }))}>{category}</button>)}
-            </div>
-          </label>
-          <label className="space-y-1 text-sm">
-            <FieldLabel label="Accent color" description="CSS color for the skill marker. Use a color name, hex value, or HSL value; the default matches the site theme." />
-            <Input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
-          </label>
-          <label className="space-y-1 text-sm">
-            <FieldLabel label="Display order" description="Skills with smaller numbers appear earlier within their category." />
-            <Input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} />
-          </label>
-          <label className="flex items-center gap-2 text-sm mt-6">
-            <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} />
-            <FieldLabel label="Feature on homepage" description="When selected, this skill appears in the homepage Skills section. If any skills are featured, only featured skills are shown there." />
-          </label>
-          <Button type="submit" className="sm:col-span-2" disabled={saving}>
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? 'Save Changes' : 'Add Skill'}
-          </Button>
+      {categoryEditorOpen && (
+        <form onSubmit={saveCategory} className="admin-category-editor">
+          <label className="min-w-0 flex-1 space-y-1 text-sm"><FieldLabel label="New category name" description="Create a group that appears here. It will show on the public Skills section after you add at least one skill to it." /><Input aria-label="New category name" autoFocus maxLength={80} value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="e.g. Backend" /></label>
+          <Button type="submit" disabled={!categoryName.trim() || savingCategory}>{savingCategory ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} className="mr-2" />}Create category</Button>
+          <Button type="button" variant="ghost" onClick={() => { setCategoryEditorOpen(false); setCategoryName(''); }}>Cancel</Button>
         </form>
       )}
 
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="animate-spin text-primary" />
-        </div>
-      ) : (
-        skills.length === 0 ? <div className="glass-card p-8 text-center"><p className="font-semibold">No skills added yet</p><p className="mt-2 text-sm text-muted-foreground">Create a skill and assign it to a category to build the homepage groups.</p></div> : (
-          <div className="space-y-5">
-            {skillGroups.map((category) => (
-              <section key={category} className="glass-card space-y-3 p-4 sm:p-5" aria-label={`${category} skills`}>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-                  <div><h2 className="font-display text-lg font-semibold">{category}</h2><p className="text-xs text-muted-foreground">{skills.filter((skill) => (skill.category || 'Other') === category).length} skills in this group</p></div>
-                  <Button size="sm" variant="outline" onClick={() => startNew(category)}><Plus size={15} className="mr-1" /> Add to category</Button>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {skills.filter((skill) => (skill.category || 'Other') === category).map((s) => (
-                    <div key={s.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background/60 p-3">
-                      <div className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: s.color }} />
-                      <div className="min-w-0 flex-1"><p className="truncate font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">Order {s.sort_order}{s.featured ? ' · Homepage' : ''}</p></div>
-                      <Button size="icon" variant="outline" aria-label={`Edit ${s.name}`} onClick={() => startEdit(s)}><Pencil size={16} /></Button>
-                      <Button size="icon" variant="destructive" aria-label={`Delete ${s.name}`} onClick={() => remove(s)}><Trash2 size={16} /></Button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
+      {open && (
+        <form onSubmit={save} className="admin-skill-form glass-card">
+          <header className="admin-skill-form__heading"><div><p className="eyebrow">{editingId ? 'Update an entry' : 'Add an entry'}</p><h2>{editingId ? `Edit ${form.name}` : `Add a skill to ${form.category}`}</h2></div><Button type="button" size="icon" variant="ghost" aria-label="Close skill form" onClick={() => setOpen(false)}><X size={17} /></Button></header>
+          <div className="admin-skill-form__grid">
+            <div className="space-y-2"><FieldLabel label="Skill name *" description="The technology or capability shown on your public Skills section. Select a suggestion or enter your own." /><Input aria-label="Skill name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />
+              <p className="text-xs text-muted-foreground">Quick add</p><div className="admin-preset-list" aria-label="Suggested skill names">
+                {SKILL_NAME_PRESETS.filter((name) => !existingSkillNames.has(name.toLowerCase()) || name === form.name).map((name) => <button key={name} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, name, category: skillCategory(name) }))}>{name}</button>)}
+              </div>
+            </div>
+            <div className="space-y-2"><FieldLabel label="Category" description="Choose the group this skill belongs to. You can select an existing category or type a new name." /><Input aria-label="Category" list="admin-skill-categories" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} placeholder="Choose or enter a category" /><datalist id="admin-skill-categories">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...orderedCategories])).map((category) => <option value={category} key={category} />)}</datalist>
+              <div className="admin-preset-list" aria-label="Suggested categories">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...orderedCategories])).map((category) => <button key={category} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, category }))}>{category}</button>)}</div>
+            </div>
+            <label className="space-y-2 text-sm"><FieldLabel label="Accent color" description="Color used for this skill's marker. Use a CSS color, hex value, or HSL value." /><Input value={form.color} onChange={(event) => setForm((current) => ({ ...current, color: event.target.value }))} /></label>
+            <label className="space-y-2 text-sm"><FieldLabel label="Display order" description="Smaller numbers display earlier within this category." /><Input type="number" value={form.sort_order} onChange={(event) => setForm((current) => ({ ...current, sort_order: Number(event.target.value) }))} /></label>
+            <label className="admin-featured-toggle"><input type="checkbox" checked={form.featured} onChange={(event) => setForm((current) => ({ ...current, featured: event.target.checked }))} /><span>Show on homepage</span></label>
           </div>
-        )
+          <footer className="admin-skill-form__footer"><Button type="submit" disabled={saving || !form.name.trim()}>{saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : null}{editingId ? 'Save skill' : 'Add skill'}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></footer>
+        </form>
+      )}
+
+      {loading ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-primary" /></div> : orderedCategories.length === 0 ? (
+        <div className="admin-skills-empty"><h3>No categories yet</h3><p>Create a category first, then add skills to build your public Skills section.</p><Button type="button" variant="outline" onClick={() => setCategoryEditorOpen(true)}><Plus size={16} className="mr-2" />Create first category</Button></div>
+      ) : (
+        <div className="admin-skill-categories">
+          {orderedCategories.map((category) => {
+            const categorySkills = skills.filter((skill) => (skill.category || 'Other') === category).sort((a, b) => a.sort_order - b.sort_order);
+            return <section key={category} className="admin-skill-category" aria-label={`${category} skills`}>
+              <header className="admin-skill-category__heading"><div><h3>{category}</h3><p>{categorySkills.length} {categorySkills.length === 1 ? 'skill' : 'skills'}</p></div><Button type="button" size="sm" variant="outline" onClick={() => { setCategoryEditorOpen(false); startNew(category); }}><Plus size={15} className="mr-1" />Add skill</Button></header>
+              {categorySkills.length ? <div className="admin-skill-list">{categorySkills.map((skill) => <article key={skill.id} className="admin-skill-card"><span className="admin-skill-card__swatch" style={{ background: skill.color }} /><div className="admin-skill-card__copy"><strong>{skill.name}</strong><span>Order {skill.sort_order}{skill.featured ? ' · On homepage' : ''}</span></div><Button type="button" size="icon" variant="outline" onClick={() => startEdit(skill)} aria-label={`Edit ${skill.name}`}><Pencil size={15} /></Button><Button type="button" size="icon" variant="destructive" onClick={() => void remove(skill)} aria-label={`Delete ${skill.name}`}><Trash2 size={15} /></Button></article>)}</div> : <p className="admin-skill-category__empty">No skills in this category yet. Use <strong>Add skill</strong> to add the first one.</p>}
+            </section>;
+          })}
+        </div>
       )}
     </div>
   );

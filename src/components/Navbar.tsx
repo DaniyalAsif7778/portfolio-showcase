@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, NavLink as RouterNavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from 'next-themes';
@@ -137,10 +137,10 @@ const Navbar = ({ projectMediaVisible = false }: { projectMediaVisible?: boolean
               <button ref={closeButtonRef} type="button" className="site-menu-close" onClick={() => setIsOpen(false)} aria-label="Close navigation menu" aria-expanded={isOpen} tabIndex={isOpen ? 0 : -1}><X size={18} /></button>
             </div>
             <div className="site-menu-links">
-              {navItems.map((item, index) => item.section ? (
-                <Link key={item.path} to={item.path} onClick={(event) => handleSectionLink(event, item.path)} style={{ '--menu-delay': `${120 + index * 70}ms` } as CSSProperties} className="site-menu-link">{item.label}<span>↗</span></Link>
+              {navItems.map((item) => item.section ? (
+                <Link key={item.path} to={item.path} onClick={(event) => handleSectionLink(event, item.path)} className="site-menu-link">{item.label}</Link>
               ) : (
-                <RouterNavLink key={item.path} to={item.path} onClick={() => setIsOpen(false)} style={{ '--menu-delay': `${120 + index * 70}ms` } as CSSProperties} className="site-menu-link">{item.label}<span>↗</span></RouterNavLink>
+                <RouterNavLink key={item.path} to={item.path} onClick={() => setIsOpen(false)} className="site-menu-link">{item.label}</RouterNavLink>
               ))}
             </div>
           </div>

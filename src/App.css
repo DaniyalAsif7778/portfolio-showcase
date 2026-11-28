@@ -151,10 +151,9 @@ section[id] { scroll-margin-top: 88px; }
 .site-menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
 .site-menu-close { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: hsl(var(--foreground)); background: color-mix(in srgb,var(--surface) 85%,transparent); }
 .site-menu-links { display: grid; }
-.site-menu-link { display: flex; align-items: center; justify-content: space-between; padding: 13px 3px; border-top: 1px solid var(--line); color: hsl(var(--foreground)); font-size: clamp(1.35rem,4vw,2.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -.04em; opacity: 0; transform: translateY(18px); transition: color .25s ease,transform .55s cubic-bezier(.16,1,.3,1) var(--menu-delay),opacity .55s cubic-bezier(.16,1,.3,1) var(--menu-delay); }
-.site-menu-link span { color: var(--green); font-size: .7em; transition: transform .3s ease; }
-.site-menu-link:hover { color: var(--blue); }.site-menu-link:hover span { transform: translate(3px,-3px); }
-.site-menu-layer.is-open .site-menu-link { opacity: 1; transform: translateY(0); }
+.site-menu-link { display: flex; align-items: center; justify-content: flex-start; padding: 13px 3px; border-top: 1px solid var(--line); color: hsl(var(--foreground)); font-size: clamp(1.35rem,4vw,2.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -.04em; opacity: 0; transition: color .2s ease,opacity .2s ease; }
+.site-menu-link:hover { color: var(--blue); }
+.site-menu-layer.is-open .site-menu-link { opacity: 1; }
 @keyframes menu-cloth { from { transform: translateX(-2%) rotate(-1deg) scaleY(.9); } to { transform: translateX(2%) rotate(1deg) scaleY(1.06); } }
 
 /* Full-screen, pinned project journey */
