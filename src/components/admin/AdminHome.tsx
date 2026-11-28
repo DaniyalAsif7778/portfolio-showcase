@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Upload } from 'lucide-react';
+import { Loader2, Plus, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,12 +10,12 @@ import { useSiteSettings, SiteSettings } from '@/hooks/useSiteSettings';
 const AdminHome = () => {
   const { settings, loading, reload, error } = useSiteSettings();
   const [form, setForm] = useState<SiteSettings>(settings);
-  const [faqJson, setFaqJson] = useState(JSON.stringify(settings.home_faqs, null, 2));
+  const [homeFaqs, setHomeFaqs] = useState(settings.home_faqs);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<'profile' | 'banner' | null>(null);
   const { toast } = useToast();
 
-  useEffect(() => { setForm(settings); setFaqJson(JSON.stringify(settings.home_faqs, null, 2)); }, [settings]);
+  useEffect(() => { setForm(settings); setHomeFaqs(settings.home_faqs); }, [settings]);
 
   const set = (k: keyof SiteSettings) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
@@ -40,9 +40,8 @@ const AdminHome = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const home_faqs = JSON.parse(faqJson);
-      if (!Array.isArray(home_faqs) || home_faqs.some((item) => typeof item?.question !== 'string' || typeof item?.answer !== 'string')) throw new Error('Home FAQs must be a JSON array of { question, answer } items.');
       const { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image } = form;
+      const home_faqs = homeFaqs.filter((item) => item.question.trim() || item.answer.trim());
       await adminCall({ action: 'settings_update', settings: { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_faqs, home_faqs_heading: form.home_faqs_heading, home_faqs_title: form.home_faqs_title } });
       await reload();
       toast({ title: 'Site profile saved', description: 'The homepage and profile page now use these values.' });
@@ -118,13 +117,19 @@ const AdminHome = () => {
         LinkedIn link
         <Input value={form.linkedin_url} onChange={set('linkedin_url')} />
       </label>
-      <label className="space-y-2 text-sm sm:col-span-2">
-        Home page FAQs (JSON array; clear to hide the section)
+      <div className="space-y-3 text-sm sm:col-span-2">
+        <p className="font-medium">Home page FAQs <span className="font-normal text-muted-foreground">(leave the list empty to hide the section)</span></p>
         <Input placeholder="Small heading" value={form.home_faqs_heading} onChange={set('home_faqs_heading')} />
         <Input placeholder="Section title" value={form.home_faqs_title} onChange={set('home_faqs_title')} />
-        <Textarea rows={10} value={faqJson} onChange={(e) => setFaqJson(e.target.value)} spellCheck={false} />
-        <span className="block text-xs text-muted-foreground">Each entry: {`{"question":"...","answer":"..."}`}.</span>
-      </label>
+        {homeFaqs.map((faq, index) => (
+          <div key={index} className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1.5fr_auto]">
+            <Input aria-label={`FAQ ${index + 1} question`} placeholder="Question" value={faq.question} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, question: e.target.value } : item))} />
+            <Textarea aria-label={`FAQ ${index + 1} answer`} placeholder="Answer" rows={2} value={faq.answer} onChange={(e) => setHomeFaqs((items) => items.map((item, i) => i === index ? { ...item, answer: e.target.value } : item))} />
+            <Button type="button" variant="ghost" size="icon" aria-label={`Remove FAQ ${index + 1}`} onClick={() => setHomeFaqs((items) => items.filter((_, i) => i !== index))}><Trash2 size={16} /></Button>
+          </div>
+        ))}
+        <Button type="button" variant="outline" onClick={() => setHomeFaqs((items) => [...items, { question: '', answer: '' }])}><Plus size={16} className="mr-2" /> Add FAQ</Button>
+      </div>
       <Button type="submit" className="sm:col-span-2" disabled={saving || uploading !== null}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Homepage'}
       </Button>

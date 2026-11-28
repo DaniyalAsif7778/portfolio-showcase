@@ -1,6 +1,5 @@
 import { useState, FormEvent, useRef } from 'react';
 import { motion } from 'framer-motion';
-import emailjs from '@emailjs/browser';
 import { Send, Mail, User, MessageSquare, Loader2, CheckCircle, AlertCircle, FileText, Paperclip, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
@@ -8,11 +7,8 @@ import Footer from '@/components/Footer';
 import SectionHeader from '@/components/SectionHeader';
 import SEO from '@/components/SEO';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { sendPortfolioEmail } from '@/lib/portfolioEmail';
 
-// EmailJS public configuration used by the contact form.
-const EMAILJS_SERVICE_ID = 'service_4pjt1o8';
-const EMAILJS_TEMPLATE_ID = 'template_j070jzr';
-const EMAILJS_PUBLIC_KEY = 'd7-qXzSLUnT7xVTbY';
 const CONTACT_COOLDOWN_KEY = 'portfolio-contact-last-sent';
 const CONTACT_COOLDOWN_MS = 60_000;
 
@@ -98,12 +94,7 @@ const Contact = () => {
         templateParams.attachment_name = attachment.name;
       }
 
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        templateParams,
-        EMAILJS_PUBLIC_KEY
-      );
+      await sendPortfolioEmail(templateParams);
       try {
         window.localStorage.setItem(CONTACT_COOLDOWN_KEY, String(Date.now()));
       } catch {

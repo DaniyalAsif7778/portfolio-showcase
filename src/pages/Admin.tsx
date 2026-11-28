@@ -57,12 +57,39 @@ type Project = {
   sort_order: number;
 };
 
+type ProjectFaq = { question: string; answer: string };
+type ProjectSection = { heading: string; body: string };
+type ProjectPhase = { title: string; summary: string; detail: string; focus: string[]; outcome: string };
+type ProjectDetailContent = { labels: Record<string, string>; sections: ProjectSection[]; timeline: ProjectPhase[]; faqs: ProjectFaq[] };
+
+const detailLabelFields = [
+  ["hero_eyebrow", "Hero label"], ["back_home", "Back home link"], ["scroll_label", "Scroll link"], ["close_media", "Close media button"],
+  ["overview_eyebrow", "Overview label"], ["overview_heading", "Overview title"], ["published_label", "Published label"],
+  ["timeline_aria", "Timeline accessibility label"], ["timeline_eyebrow", "Timeline label"], ["timeline_heading", "Timeline title"], ["timeline_description", "Timeline description"],
+  ["phase_label", "Phase label"], ["phase_detail_label", "Phase detail label"], ["phase_focus_label", "Phase focus label"], ["phase_outcome_label", "Phase outcome label"],
+  ["tech_heading", "Technology heading"], ["faq_eyebrow", "FAQ label"], ["faq_heading", "FAQ title"],
+  ["live_link", "Live demo link label"], ["source_link", "Source code link label"], ["media_controls", "Media controls label"],
+  ["previous_media", "Previous media label"], ["next_media", "Next media label"], ["unmute_video", "Unmute video label"], ["mute_video", "Mute video label"],
+] as const;
+
+const emptyDetailContent = (): ProjectDetailContent => ({ labels: {}, sections: [], timeline: [], faqs: [] });
+const normalizeDetailContent = (value: Record<string, unknown> | null): ProjectDetailContent => {
+  const content = value || {};
+  const labels = content.labels && typeof content.labels === "object" && !Array.isArray(content.labels) ? content.labels as Record<string, unknown> : {};
+  return {
+    labels: Object.fromEntries(Object.entries(labels).filter(([, v]) => typeof v === "string")) as Record<string, string>,
+    sections: Array.isArray(content.sections) ? content.sections.map((item) => ({ heading: String(item?.heading || ""), body: String(item?.body || "") })) : [],
+    timeline: Array.isArray(content.timeline) ? content.timeline.map((item) => ({ title: String(item?.title || ""), summary: String(item?.summary || ""), detail: String(item?.detail || ""), focus: Array.isArray(item?.focus) ? item.focus.map(String) : [], outcome: String(item?.outcome || "") })) : [],
+    faqs: Array.isArray(content.faqs) ? content.faqs.map((item) => ({ question: String(item?.question || ""), answer: String(item?.answer || "") })) : [],
+  };
+};
+
 const emptyForm = {
   title: "",
   slug: "",
   description: "",
   detailedDescription: "",
-  detailContentJson: "{}",
+  detailContent: emptyDetailContent(),
   liveUrl: "",
   githubUrl: "",
   videoUrl: "",
@@ -228,7 +255,7 @@ const Admin = () => {
       slug: p.slug,
       description: p.description,
       detailedDescription: p.detailed_description || "",
-      detailContentJson: JSON.stringify(p.detail_content || {}, null, 2),
+      detailContent: normalizeDetailContent(p.detail_content),
       liveUrl: p.live_url || "",
       githubUrl: p.github_url || "",
       videoUrl: p.video_url || "",
@@ -337,11 +364,12 @@ const Admin = () => {
         imageUrls.push(url);
       }
 
-      let detail_content: Record<string, unknown>;
-      try {
-        detail_content = JSON.parse(form.detailContentJson);
-        if (!detail_content || Array.isArray(detail_content) || typeof detail_content !== "object") throw new Error();
-      } catch { throw new Error("Project detail content must be a valid JSON object."); }
+      const detail_content = {
+        labels: Object.fromEntries(Object.entries(form.detailContent.labels).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value)),
+        sections: form.detailContent.sections.filter((item) => item.heading.trim() || item.body.trim()),
+        timeline: form.detailContent.timeline.filter((item) => item.title.trim()).map((item) => ({ ...item, focus: item.focus.map((focus) => focus.trim()).filter(Boolean) })),
+        faqs: form.detailContent.faqs.filter((item) => item.question.trim() && item.answer.trim()),
+      };
       const projectSlug = form.slug || generateSlug(form.title);
       const payload = {
         title: form.title,
@@ -755,20 +783,27 @@ const Admin = () => {
                 />
               </div>
 
-              <label className="block space-y-2 text-sm font-medium text-foreground">
-                All project detail sections, timeline (title, summary, detail, focus, outcome), and project FAQs (JSON)
-                <Textarea rows={18} spellCheck={false} value={form.detailContentJson} onChange={(e) => setForm({ ...form, detailContentJson: e.target.value })} />
-                <span className="block text-xs font-normal text-muted-foreground">Blank strings and empty arrays hide their content. This JSON belongs only to this project.</span>
-                <details className="rounded-lg border border-border p-3 text-xs font-normal">
-                  <summary className="cursor-pointer font-medium">Editable content structure</summary>
-                  <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-muted-foreground">{`{
-  "labels": { "hero_eyebrow": "", "back_home": "", "scroll_label": "", "close_media": "", "overview_eyebrow": "", "overview_heading": "", "timeline_heading": "", "phase_label": "", "phase_detail_label": "", "phase_focus_label": "", "phase_outcome_label": "", "tech_heading": "", "faq_eyebrow": "", "faq_heading": "" },
-  "timeline": [{ "title": "", "summary": "", "detail": "", "focus": [], "outcome": "" }],
-  "sections": [{ "heading": "", "body": "" }],
-  "faqs": [{ "question": "", "answer": "" }]
-}`}</pre>
-                </details>
-              </label>
+              <section className="space-y-5 rounded-xl border border-border p-4 md:p-6" aria-label="Project page content">
+                <div><h2 className="text-lg font-semibold">Project page content</h2><p className="text-sm text-muted-foreground">Add content with fields below. Empty items are left out when saved.</p></div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {detailLabelFields.map(([key, label]) => <label key={key} className="space-y-1 text-sm">{label}<Input value={form.detailContent.labels[key] || ""} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, labels: { ...f.detailContent.labels, [key]: e.target.value } } }))} /></label>)}
+                </div>
+                <div className="space-y-3">
+                  <h3 className="font-medium">Content sections</h3>
+                  {form.detailContent.sections.map((section, index) => <div key={index} className="grid gap-2 rounded-lg border border-border p-3"><div className="flex gap-2"><Input aria-label={`Section ${index + 1} heading`} placeholder="Section heading" value={section.heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, heading: e.target.value } : item) } }))} /><Button type="button" variant="ghost" size="icon" aria-label={`Remove section ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div><Textarea aria-label={`Section ${index + 1} body`} placeholder="Section content" rows={3} value={section.body} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, body: e.target.value } : item) } }))} /></div>)}
+                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: [...f.detailContent.sections, { heading: "", body: "" }] } }))}><Plus size={16} className="mr-2" />Add section</Button>
+                </div>
+                <div className="space-y-3">
+                  <h3 className="font-medium">Project timeline</h3>
+                  {form.detailContent.timeline.map((phase, index) => <div key={index} className="space-y-2 rounded-lg border border-border p-3"><div className="flex gap-2"><Input aria-label={`Phase ${index + 1} title`} placeholder="Phase title" value={phase.title} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, title: e.target.value } : item) } }))} /><Button type="button" variant="ghost" size="icon" aria-label={`Remove phase ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div><Input placeholder="Short summary" aria-label={`Phase ${index + 1} summary`} value={phase.summary} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, summary: e.target.value } : item) } }))} /><Textarea placeholder="Details" aria-label={`Phase ${index + 1} details`} value={phase.detail} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) } }))} /><Textarea placeholder="Focus points (one per line)" aria-label={`Phase ${index + 1} focus points`} value={phase.focus.join("\n")} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, focus: e.target.value.split("\n") } : item) } }))} /><Textarea placeholder="Outcome" aria-label={`Phase ${index + 1} outcome`} value={phase.outcome} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, outcome: e.target.value } : item) } }))} /></div>)}
+                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: [...f.detailContent.timeline, { title: "", summary: "", detail: "", focus: [], outcome: "" }] } }))}><Plus size={16} className="mr-2" />Add timeline phase</Button>
+                </div>
+                <div className="space-y-3">
+                  <h3 className="font-medium">Project FAQs</h3>
+                  {form.detailContent.faqs.map((faq, index) => <div key={index} className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1.5fr_auto]"><Input aria-label={`Project FAQ ${index + 1} question`} placeholder="Question" value={faq.question} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.map((item, i) => i === index ? { ...item, question: e.target.value } : item) } }))} /><Textarea aria-label={`Project FAQ ${index + 1} answer`} placeholder="Answer" value={faq.answer} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.map((item, i) => i === index ? { ...item, answer: e.target.value } : item) } }))} /><Button type="button" variant="ghost" size="icon" aria-label={`Remove project FAQ ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div>)}
+                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: [...f.detailContent.faqs, { question: "", answer: "" }] } }))}><Plus size={16} className="mr-2" />Add project FAQ</Button>
+                </div>
+              </section>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
