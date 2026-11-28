@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export type EducationEntry = {
@@ -33,6 +33,9 @@ export type SiteSettings = {
   linkedin_url: string;
   linkedin_banner_url: string | null;
   about: AboutContent;
+  home_faqs: { question: string; answer: string }[];
+  home_faqs_heading: string;
+  home_faqs_title: string;
 };
 
 export const linkedinProfileUrl = 'https://www.linkedin.com/in/daniyal-asif-25ba10332/';
@@ -74,6 +77,9 @@ export const defaultSettings: SiteSettings = {
   linkedin_url: linkedinProfileUrl,
   linkedin_banner_url: null,
   about: defaultAbout,
+  home_faqs: [],
+  home_faqs_heading: '',
+  home_faqs_title: '',
 };
 
 export const useSiteSettings = () => {
@@ -81,7 +87,7 @@ export const useSiteSettings = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -113,17 +119,25 @@ export const useSiteSettings = () => {
         intro: typeof row.intro === 'string' && row.intro.trim() ? row.intro : defaultSettings.intro,
         tagline: typeof row.tagline === 'string' && row.tagline.trim() ? row.tagline : defaultSettings.tagline,
         about,
+        home_faqs: Array.isArray(row.home_faqs) ? row.home_faqs.filter((item): item is { question: string; answer: string } => Boolean(item && typeof item.question === 'string' && typeof item.answer === 'string')) : [],
       });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load site settings.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    reload();
-  }, []);
+    void reload();
+    const settingsUpdates = supabase
+      .channel('site-settings-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings', filter: 'id=eq.1' }, () => {
+        void reload();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(settingsUpdates); };
+  }, [reload]);
 
   return { settings, loading, reload, error };
 };

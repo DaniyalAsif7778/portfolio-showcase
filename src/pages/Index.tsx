@@ -43,6 +43,7 @@ const Index = () => {
   const projectsViewportRef = useRef<HTMLDivElement>(null);
   const projectsTrackRef = useRef<HTMLDivElement>(null);
   const { settings } = useSiteSettings();
+  const homeFaqs = (settings.home_faqs || []).filter((item) => item.question.trim() && item.answer.trim());
   const { skills } = useSkills();
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectsLoadError, setProjectsLoadError] = useState(false);
@@ -676,6 +677,18 @@ const Index = () => {
             </div>
           </div>
         </section>
+
+        {homeFaqs.length > 0 && <section id="faq" className="faq-section" aria-labelledby="faq-title">
+          <div className="container faq-layout">
+            <header className="faq-intro">
+              <p className="eyebrow">{settings.home_faqs_heading || ''}</p>
+              <h2 id="faq-title" className="section-heading">{settings.home_faqs_title || ''}</h2>
+            </header>
+            <div className="faq-list">
+              {homeFaqs.map((item, index) => <details key={`${index}-${item.question}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
+            </div>
+          </div>
+        </section>}
 
         <section
           id="contact"

@@ -326,10 +326,13 @@ Deno.serve(async (req) => {
         if (!isSafeUrl(live_url) || !isSafeUrl(github_url) || !isSafeUrl(video_url)) return fail("Links must start with http:// or https://", 400);
         const slug = (str(p.slug, 200) || title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
         if (!slug) return fail("Invalid slug", 400);
+        const detail_content = p.detail_content ?? {};
+        if (!detail_content || typeof detail_content !== "object" || Array.isArray(detail_content) || JSON.stringify(detail_content).length > 60000) return fail("Project detail content must be a JSON object under 60 KB", 400);
 
         const payload = {
           title, description, slug,
           detailed_description: str(p.detailed_description, 20000) || null,
+          detail_content,
           live_url: live_url || null,
           github_url: github_url || null,
           video_url: video_url || null,
@@ -449,6 +452,13 @@ Deno.serve(async (req) => {
           profile_image: profile_image || null,
           updated_at: new Date().toISOString(),
         };
+        if (Array.isArray(s.home_faqs)) {
+          if (JSON.stringify(s.home_faqs).length > 30000) return fail("FAQ content is too large", 400);
+          if (s.home_faqs.length > 40 || s.home_faqs.some((item) => !item || typeof item.question !== "string" || typeof item.answer !== "string")) return fail("Each FAQ needs a question and answer", 400);
+          update.home_faqs = s.home_faqs.map((item) => ({ question: str(item.question, 500), answer: str(item.answer, 4000) })).filter((item) => item.question && item.answer);
+        }
+        if (typeof s.home_faqs_heading === "string") update.home_faqs_heading = str(s.home_faqs_heading, 200);
+        if (typeof s.home_faqs_title === "string") update.home_faqs_title = str(s.home_faqs_title, 200);
         if (about_payload) update.about_content = about_payload;
 
         const { data, error } = await supabase.from("site_settings").update(update).eq("id", 1).select("id").maybeSingle();

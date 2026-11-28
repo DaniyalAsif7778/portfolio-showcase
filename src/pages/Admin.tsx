@@ -48,6 +48,7 @@ type Project = {
   slug: string;
   description: string;
   detailed_description: string | null;
+  detail_content: Record<string, unknown> | null;
   live_url: string | null;
   github_url: string | null;
   video_url: string | null;
@@ -61,6 +62,7 @@ const emptyForm = {
   slug: "",
   description: "",
   detailedDescription: "",
+  detailContentJson: "{}",
   liveUrl: "",
   githubUrl: "",
   videoUrl: "",
@@ -226,6 +228,7 @@ const Admin = () => {
       slug: p.slug,
       description: p.description,
       detailedDescription: p.detailed_description || "",
+      detailContentJson: JSON.stringify(p.detail_content || {}, null, 2),
       liveUrl: p.live_url || "",
       githubUrl: p.github_url || "",
       videoUrl: p.video_url || "",
@@ -334,12 +337,18 @@ const Admin = () => {
         imageUrls.push(url);
       }
 
+      let detail_content: Record<string, unknown>;
+      try {
+        detail_content = JSON.parse(form.detailContentJson);
+        if (!detail_content || Array.isArray(detail_content) || typeof detail_content !== "object") throw new Error();
+      } catch { throw new Error("Project detail content must be a valid JSON object."); }
       const projectSlug = form.slug || generateSlug(form.title);
       const payload = {
         title: form.title,
         slug: projectSlug,
         description: form.description,
         detailed_description: form.detailedDescription || null,
+        detail_content,
         live_url: form.liveUrl || null,
         github_url: form.githubUrl || null,
         video_url: form.videoUrl || null,
@@ -745,6 +754,21 @@ const Admin = () => {
                   required
                 />
               </div>
+
+              <label className="block space-y-2 text-sm font-medium text-foreground">
+                All project detail sections, timeline (title, summary, detail, focus, outcome), and project FAQs (JSON)
+                <Textarea rows={18} spellCheck={false} value={form.detailContentJson} onChange={(e) => setForm({ ...form, detailContentJson: e.target.value })} />
+                <span className="block text-xs font-normal text-muted-foreground">Blank strings and empty arrays hide their content. This JSON belongs only to this project.</span>
+                <details className="rounded-lg border border-border p-3 text-xs font-normal">
+                  <summary className="cursor-pointer font-medium">Editable content structure</summary>
+                  <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-muted-foreground">{`{
+  "labels": { "hero_eyebrow": "", "back_home": "", "scroll_label": "", "close_media": "", "overview_eyebrow": "", "overview_heading": "", "timeline_heading": "", "phase_label": "", "phase_detail_label": "", "phase_focus_label": "", "phase_outcome_label": "", "tech_heading": "", "faq_eyebrow": "", "faq_heading": "" },
+  "timeline": [{ "title": "", "summary": "", "detail": "", "focus": [], "outcome": "" }],
+  "sections": [{ "heading": "", "body": "" }],
+  "faqs": [{ "question": "", "answer": "" }]
+}`}</pre>
+                </details>
+              </label>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">

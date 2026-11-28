@@ -115,6 +115,7 @@ export type Database = {
           created_at: string
           description: string
           detailed_description: string | null
+          detail_content: Json
           github_url: string | null
           id: string
           images: string[] | null
@@ -130,6 +131,7 @@ export type Database = {
           created_at?: string
           description: string
           detailed_description?: string | null
+          detail_content?: Json
           github_url?: string | null
           id?: string
           images?: string[] | null
@@ -145,6 +147,7 @@ export type Database = {
           created_at?: string
           description?: string
           detailed_description?: string | null
+          detail_content?: Json
           github_url?: string | null
           id?: string
           images?: string[] | null
@@ -161,6 +164,9 @@ export type Database = {
       site_settings: {
         Row: {
           about_content: Json
+          home_faqs: Json
+          home_faqs_heading: string
+          home_faqs_title: string
           badge: string
           github_url: string
           id: number
@@ -174,6 +180,9 @@ export type Database = {
         }
         Insert: {
           about_content?: Json
+          home_faqs?: Json
+          home_faqs_heading?: string
+          home_faqs_title?: string
           badge?: string
           github_url?: string
           id?: number
@@ -187,6 +196,9 @@ export type Database = {
         }
         Update: {
           about_content?: Json
+          home_faqs?: Json
+          home_faqs_heading?: string
+          home_faqs_title?: string
           badge?: string
           github_url?: string
           id?: number

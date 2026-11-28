@@ -44,6 +44,24 @@ export const getCloudinaryPlayerUrl = (source?: string | null): string | null =>
   }
 };
 
+/** Convert a standard Cloudinary hosted-player share URL to a stable native video URL. */
+export const getCloudinaryDirectVideoUrl = (source?: string | null): string | null => {
+  const playerUrl = getCloudinaryPlayerUrl(source);
+  if (!playerUrl) return null;
+
+  try {
+    const url = new URL(playerUrl);
+    const cloudName = url.searchParams.get('cloud_name');
+    const publicId = url.searchParams.get('public_id');
+    if (!cloudName || !publicId) return null;
+    const encodedPublicId = publicId.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    if (!encodedPublicId) return null;
+    return `https://res.cloudinary.com/${encodeURIComponent(cloudName)}/video/upload/f_mp4/${encodedPublicId}`;
+  } catch {
+    return null;
+  }
+};
+
 /** Add a browser-friendly MP4 delivery format to extensionless Cloudinary asset URLs. */
 export const getPlayableVideoUrl = (source?: string | null): string | null => {
   if (!source) return null;

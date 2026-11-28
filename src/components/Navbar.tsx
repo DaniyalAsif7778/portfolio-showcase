@@ -13,7 +13,7 @@ const navItems = [
   { path: '/#contact', label: 'Contact', section: true },
 ];
 
-const Navbar = () => {
+const Navbar = ({ projectMediaVisible = false }: { projectMediaVisible?: boolean }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isNavHidden, setIsNavHidden] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -25,7 +25,7 @@ const Navbar = () => {
 
   useEffect(() => {
     let previousY = window.scrollY;
-    let accumulatedDelta = 0;
+    let directionTravel = 0;
     let direction = 0;
     let frame = 0;
 
@@ -34,27 +34,32 @@ const Navbar = () => {
       const currentY = window.scrollY;
       const delta = currentY - previousY;
       const nextDirection = Math.sign(delta);
-
-      if (nextDirection === direction) accumulatedDelta += delta;
-      else accumulatedDelta = delta;
-      direction = nextDirection;
       previousY = currentY;
 
-      if (currentY <= 64 || window.innerWidth >= 768) {
+      if (currentY <= 72 || isOpen) {
         setIsNavHidden(false);
-        accumulatedDelta = 0;
+        directionTravel = 0;
+        direction = 0;
         return;
       }
-      if (isOpen) return;
-      if (accumulatedDelta > 14) setIsNavHidden(true);
-      if (accumulatedDelta < -14) setIsNavHidden(false);
+      if (!nextDirection) return;
+      directionTravel = nextDirection === direction ? directionTravel + Math.abs(delta) : Math.abs(delta);
+      direction = nextDirection;
+      const threshold = window.innerWidth >= 768 ? 30 : 18;
+      if (directionTravel >= threshold) {
+        setIsNavHidden(nextDirection > 0);
+        directionTravel = 0;
+      }
     };
 
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(updateHeader);
     };
     const onResize = () => {
-      if (window.innerWidth >= 768) setIsNavHidden(false);
+      setIsNavHidden(false);
+      previousY = window.scrollY;
+      directionTravel = 0;
+      direction = 0;
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -89,7 +94,7 @@ const Navbar = () => {
   };
   return (
     <>
-      <nav className={`site-nav sticky inset-x-0 top-0 z-50 hidden md:block${isNavHidden && !isOpen ? ' is-hidden' : ''}`} onFocusCapture={() => setIsNavHidden(false)}>
+      <nav className={`site-nav sticky inset-x-0 top-0 z-50 hidden md:block${isNavHidden && !isOpen ? ' is-hidden' : ''}${projectMediaVisible ? ' is-media-hidden' : ''}`} onMouseEnter={() => setIsNavHidden(false)} onFocusCapture={() => setIsNavHidden(false)}>
       <div className="container flex min-h-[76px] items-center justify-between">
         <Link to="/#top" aria-label={`${settings.name}, home`} onClick={(event) => handleSectionLink(event, '/#top')} className="flex items-center gap-3">
           <span className="site-mark">DA</span>
@@ -104,9 +109,9 @@ const Navbar = () => {
       </div>
       </nav>
 
-      <nav className="mobile-nav-dock md:hidden" aria-label="Mobile navigation">
+      <nav className={`mobile-nav-dock md:hidden${isNavHidden && !isOpen ? ' is-hidden' : ''}`} aria-label="Mobile navigation" onFocusCapture={() => setIsNavHidden(false)}>
         <Link to="/#top" aria-label={`${settings.name}, home`} onClick={(event) => handleSectionLink(event, '/#top')} className="mobile-nav-identity">
-          <img className="mobile-nav-avatar" src={settings.profile_image || '/daniyal-profile.png'} alt="" width="42" height="42" />
+          <span className="site-mark mobile-nav-mark" aria-hidden="true">DA</span>
           <span className="mobile-nav-copy">
             <strong>{settings.name}</strong>
             <span>{settings.badge}</span>
@@ -116,7 +121,7 @@ const Navbar = () => {
           <button type="button" className="theme-toggle" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} aria-pressed={isDark} title={`Switch to ${isDark ? 'light' : 'dark'} theme`}>
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-          <button type="button" aria-label="Open navigation menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)} className="mobile-menu-toggle md:hidden">
+          <button type="button" aria-label="Open navigation menu" aria-expanded={isOpen} onClick={() => { setIsNavHidden(false); setIsOpen(true); }} className="mobile-menu-toggle md:hidden">
             <Menu size={18} />
           </button>
         </div>

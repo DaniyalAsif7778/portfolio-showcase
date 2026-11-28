@@ -4,8 +4,8 @@ SET about_content = jsonb_set(
   COALESCE(about_content, '{}'::jsonb),
   '{education}',
   '[
-    {"title":"Intermediate Computer Science (ICS)","school":"Superior College Pindsultani","period":""},
-    {"title":"Matric in Computer Science","school":"SPIRIT SCHOOL Basal","period":"2023 to 2025"}
+    {"title":"Intermediate Computer Science (ICS)","school":"Superior College Pindsultani","period":"Jan 2023 to Jan 2027"},
+    {"title":"Matric in Computer Science","school":"SPIRIT SCHOOL Basal","period":"Jan 2021 to Jan 2023"}
   ]'::jsonb,
   true
 ),

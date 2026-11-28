@@ -59,12 +59,13 @@ describe('home page', () => {
     render(<MemoryRouter><Index /></MemoryRouter>);
 
     expect(screen.getByRole('img', { name: 'Portrait of Daniyal Asif, MERN Stack Developer' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /mern developer building useful web apps/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /mern developer building web apps/i })).toBeInTheDocument();
     expect((await screen.findAllByText('Project One')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Project Two').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Project Three').length).toBeGreaterThan(0);
     await waitFor(() => expect(horizontalTo).toHaveBeenCalled());
-    const config = horizontalTo.mock.calls[0][1];
+    const config = horizontalTo.mock.calls.find(([, vars]) => vars.xPercent !== undefined)?.[1];
+    expect(config).toBeDefined();
     expect(config.xPercent).toBe(-200);
     expect(config.scrollTrigger).toMatchObject({ scrub: 0.65, invalidateOnRefresh: true, pinSpacing: true });
     expect(config.scrollTrigger.end()).toBe('+=1767');

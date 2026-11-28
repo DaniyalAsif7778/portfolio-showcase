@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCloudinaryPlayerUrl, getPlayableVideoUrl, getYouTubeEmbedUrl, getYouTubeThumbnailUrl, getYouTubeVideoId } from './projectVideo';
+import { getCloudinaryDirectVideoUrl, getCloudinaryPlayerUrl, getPlayableVideoUrl, getYouTubeEmbedUrl, getYouTubeThumbnailUrl, getYouTubeVideoId } from './projectVideo';
 
 describe('project video URL handling', () => {
   it.each([
@@ -24,6 +24,15 @@ describe('Cloudinary video URL handling', () => {
   it('accepts Cloudinary player embed URLs when required IDs are present', () => {
     const url = 'https://player.cloudinary.com/embed/?cloud_name=demo&public_id=videos%2Fsample';
     expect(getCloudinaryPlayerUrl(url)).toBe(url);
+    expect(getCloudinaryDirectVideoUrl(url)).toBe('https://res.cloudinary.com/demo/video/upload/f_mp4/videos/sample');
+  });
+
+  it('encodes Cloudinary public ID path segments in the native player URL', () => {
+    expect(getCloudinaryDirectVideoUrl('https://player.cloudinary.com/embed/?cloud_name=demo&public_id=folder%2Fmy%20video')).toBe('https://res.cloudinary.com/demo/video/upload/f_mp4/folder/my%20video');
+  });
+
+  it('rejects non-Cloudinary player URLs for native playback', () => {
+    expect(getCloudinaryDirectVideoUrl('https://example.com/embed/?cloud_name=demo&public_id=sample')).toBeNull();
   });
 
   it('adds an MP4 format to extensionless Cloudinary video delivery URLs', () => {

@@ -4,9 +4,10 @@ interface SectionHeaderProps {
   title: string;
   subtitle?: string;
   as?: 'h1' | 'h2';
+  className?: string;
 }
 
-const SectionHeader = ({ title, subtitle, as = 'h2' }: SectionHeaderProps) => {
+const SectionHeader = ({ title, subtitle, as = 'h2', className = '' }: SectionHeaderProps) => {
   const Heading = as;
   return (
     <motion.div
@@ -14,7 +15,7 @@ const SectionHeader = ({ title, subtitle, as = 'h2' }: SectionHeaderProps) => {
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
       viewport={{ once: true }}
-      className="text-center mb-16"
+      className={`text-center mb-16 ${className}`}
     >
       <Heading className="text-4xl md:text-5xl font-display font-bold mb-4">
         <span className="gradient-text">{title}</span>

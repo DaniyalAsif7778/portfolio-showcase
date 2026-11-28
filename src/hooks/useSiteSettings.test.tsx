@@ -2,17 +2,20 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultAbout, defaultSettings, useSiteSettings } from './useSiteSettings';
 
-const { maybeSingle } = vi.hoisted(() => ({ maybeSingle: vi.fn() }));
+const { maybeSingle, channelHandlers } = vi.hoisted(() => ({ maybeSingle: vi.fn(), channelHandlers: [] as Array<() => void> }));
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+    channel: () => { const channel = { on: (_event: unknown, _filter: unknown, handler: () => void) => { channelHandlers.push(handler); return channel; }, subscribe: () => channel }; return channel; },
+    removeChannel: vi.fn(),
   },
 }));
 
 describe('useSiteSettings', () => {
   beforeEach(() => {
     maybeSingle.mockReset();
+    channelHandlers.length = 0;
   });
 
   it('loads the saved row and fills missing About fields from defaults', async () => {
@@ -56,5 +59,15 @@ describe('useSiteSettings', () => {
     await act(async () => result.current.reload());
     expect(result.current.error).toBeNull();
     expect(result.current.settings.name).toBe('Recovered');
+  });
+
+  it('replaces saved site content immediately after a database update event', async () => {
+    maybeSingle.mockResolvedValueOnce({ data: { name: 'Old content' }, error: null });
+    maybeSingle.mockResolvedValueOnce({ data: { name: 'Updated content', home_faqs: [] }, error: null });
+    const { result } = renderHook(() => useSiteSettings());
+    await waitFor(() => expect(result.current.settings.name).toBe('Old content'));
+
+    act(() => channelHandlers[0]?.());
+    await waitFor(() => expect(result.current.settings.name).toBe('Updated content'));
   });
 });
