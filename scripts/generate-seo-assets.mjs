@@ -133,8 +133,7 @@ const projectImage = (project) => {
     return `${base}/portfolio-og.png`;
   }
 };
-const staticRootStyle = 'max-width:1120px;margin:0 auto;padding:clamp(96px,16vh,160px) 24px 72px;font-family:Arial,sans-serif;color:#f3f3f0;background:#0c1b1d;min-height:100vh;box-sizing:border-box';
-const staticLink = (label, href) => `<a href="${escapeHtml(href)}" style="display:inline-flex;margin:16px 12px 0 0;padding:12px 18px;border:1px solid #45605e;border-radius:999px;color:#60cec3;text-decoration:none">${escapeHtml(label)}</a>`;
+const staticLink = (label, href) => `<a class="seo-static-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 const safeHref = (value) => {
   try {
     const url = new URL(value, `${base}/`);
@@ -195,7 +194,7 @@ for (const [route, page] of Object.entries(staticPages)) {
     const safe = safeHref(href);
     return safe ? staticLink(label, safe) : '';
   }).join('');
-  const content = `<main id="seo-static-content" style="${staticRootStyle}"><p style="letter-spacing:.2em;text-transform:uppercase;color:#60cec3">Daniyal Asif · MERN Stack Developer</p><h1 style="font-size:clamp(40px,8vw,96px);line-height:1.04;margin:22px 0">${escapeHtml(page.heading)}</h1><p style="font-size:18px;line-height:1.7;max-width:680px;color:#c2cfcd">${escapeHtml(page.body)}</p>${links}</main>`;
+  const content = `<main id="seo-static-content" class="seo-static-page"><a class="seo-static-brand" href="/">Daniyal Asif <span>· MERN Stack Developer</span></a><p class="seo-static-eyebrow">Portfolio</p><h1 class="seo-static-title">${escapeHtml(page.heading)}</h1><p class="seo-static-description">${escapeHtml(page.body)}</p><div class="seo-static-actions">${links}</div></main>`;
   await writeRouteHtml(route, page, content);
 }
 
@@ -213,12 +212,12 @@ for (const project of projectRows) {
   const details = escapeHtml(project.detailed_description || '');
   const image = projectImage(project);
   const stack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
-  const stackMarkup = stack.length ? `<ul style="display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0">${stack.map((item) => `<li style="border:1px solid #45605e;border-radius:999px;padding:8px 12px">${escapeHtml(item)}</li>`).join('')}</ul>` : '';
+  const stackMarkup = stack.length ? `<ul class="seo-static-stack">${stack.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
   const screenshot = Array.isArray(project.images) && project.images[0]
-    ? `<img src="${escapeHtml(image)}" alt="${title} project screenshot" style="display:block;width:min(100%,1000px);height:auto;max-height:70vh;object-fit:contain;margin:36px auto" />`
+    ? `<img class="seo-static-project-image" src="${escapeHtml(image)}" alt="${title} project screenshot" />`
     : '';
   const links = [project.live_url && safeHref(project.live_url) && staticLink('Live project', safeHref(project.live_url)), project.github_url && safeHref(project.github_url) && staticLink('Source code', safeHref(project.github_url))].filter(Boolean).join('');
-  const content = `<main id="seo-static-content" style="${staticRootStyle}"><a href="/#projects" style="color:#60cec3">← Selected work</a><p style="letter-spacing:.2em;text-transform:uppercase;color:#60cec3;margin-top:42px">Project</p><h1 style="font-size:clamp(40px,8vw,96px);line-height:1.04;margin:18px 0">${title}</h1><p style="font-size:20px;line-height:1.7;max-width:760px;color:#c2cfcd">${description}</p>${stackMarkup}${screenshot}${details ? `<p style="font-size:17px;line-height:1.8;max-width:800px;color:#c2cfcd">${details}</p>` : ''}${links}</main>`;
+  const content = `<main id="seo-static-content" class="seo-static-page"><a class="seo-static-back" href="/#projects">← Selected work</a><p class="seo-static-eyebrow">Project</p><h1 class="seo-static-title">${title}</h1><p class="seo-static-description seo-static-description--project">${description}</p>${stackMarkup}${screenshot}${details ? `<p class="seo-static-details">${details}</p>` : ''}<div class="seo-static-actions">${links}</div></main>`;
   await writeRouteHtml(route, {
     title: `${project.title || project.slug} | Daniyal Asif`,
     heading: project.title || project.slug,
@@ -248,14 +247,14 @@ const homepageSkillSet = skills.some((skill) => skill.featured) ? skills.filter(
 const skillGroups = [...new Set(homepageSkillSet.map((skill) => skill.category || 'Other'))];
 const skillsMarkup = skillGroups.map((category) => {
   const names = homepageSkillSet.filter((skill) => (skill.category || 'Other') === category).map((skill) => escapeHtml(skill.name));
-  return `<section style="margin-top:22px"><h3 style="font-size:18px;color:#edf5f1">${escapeHtml(category)}</h3><ul style="display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0">${names.map((name) => `<li style="border:1px solid #45605e;border-radius:999px;padding:7px 10px;color:#c2cfcd">${name}</li>`).join('')}</ul></section>`;
+  return `<section class="seo-static-skill-group"><h3>${escapeHtml(category)}</h3><ul>${names.map((name) => `<li>${name}</li>`).join('')}</ul></section>`;
 }).join('');
-const projectPreview = projectRows.slice(0, 3).map((project) => `<article style="border:1px solid #314648;border-radius:16px;padding:20px;margin-top:14px"><h3 style="font-size:21px;margin:0 0 8px"><a href="/projects/${escapeHtml(project.slug)}" style="color:#60cec3">${escapeHtml(project.title || project.slug)}</a></h3><p style="color:#c2cfcd;line-height:1.65;margin:0">${escapeHtml(project.description || 'Project work by Daniyal Asif.')}</p></article>`).join('');
+const projectPreview = projectRows.slice(0, 3).map((project) => `<article class="seo-static-project-card"><h3><a href="/projects/${escapeHtml(project.slug)}">${escapeHtml(project.title || project.slug)}</a></h3><p>${escapeHtml(project.description || 'Project work by Daniyal Asif.')}</p></article>`).join('');
 const homepageName = escapeHtml(profile.name || 'Daniyal Asif');
 const homepageBadge = escapeHtml(profile.badge || 'MERN Stack Developer · Islamabad, Pakistan');
 const homepageIntro = escapeHtml(profile.intro || 'I build full stack web applications with MongoDB, Express.js, React, and Node.js. Explore selected projects, technical skills, and ways to get in touch.');
 const homepageTagline = escapeHtml(profile.tagline || 'Building useful web apps.');
-const homepageShell = `<main id="seo-static-content" style="${staticRootStyle}"><img src="/daniyal-profile.png" width="320" height="320" alt="Portrait of ${homepageName}, MERN Stack Developer" style="display:block;width:min(42vw,320px);height:auto;border-radius:50%;margin-bottom:32px" /><p style="letter-spacing:.2em;text-transform:uppercase;color:#60cec3">${homepageBadge}</p><h1 style="font-size:clamp(40px,8vw,96px);line-height:1.04;margin:22px 0">${homepageName}: ${homepageTagline}</h1><p style="font-size:18px;line-height:1.7;max-width:760px;color:#c2cfcd">${homepageIntro}</p><a href="/#projects" style="display:inline-flex;margin:16px 12px 0 0;padding:12px 18px;border:1px solid #45605e;border-radius:999px;color:#60cec3;text-decoration:none">Explore selected projects</a><section style="margin-top:48px"><h2 style="font-size:30px">Technical skills</h2>${skillsMarkup}</section><section style="margin-top:48px"><h2 style="font-size:30px">Selected projects</h2>${projectPreview}</section><p style="margin-top:38px;color:#c2cfcd">Based in Islamabad, Pakistan · <a href="/contact" style="color:#60cec3">Contact ${homepageName}</a></p></main>`;
+const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><div class="seo-static-home__intro"><img class="seo-static-portrait" src="/daniyal-profile.png" width="320" height="320" alt="Portrait of ${homepageName}, MERN Stack Developer" /><div><p class="seo-static-eyebrow">${homepageBadge}</p><h1 class="seo-static-title">${homepageName}: ${homepageTagline}</h1><p class="seo-static-description">${homepageIntro}</p><div class="seo-static-actions"><a class="seo-static-link" href="/#projects">Explore selected projects</a></div></div></div><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></main>`;
 html = html.replace('<div id="root"></div>', `<div id="root">${homepageShell}</div>`);
 await writeFile(htmlPath, html, 'utf8');
 await Promise.all([

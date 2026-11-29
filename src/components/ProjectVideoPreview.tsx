@@ -6,10 +6,11 @@ type ProjectVideoPreviewProps = {
   src: string;
   title: string;
   poster?: string | null;
+  isActive?: boolean;
 };
 
 /** Loads the actual player only after the visitor chooses to watch. */
-const ProjectVideoPreview = ({ src, title, poster }: ProjectVideoPreviewProps) => {
+const ProjectVideoPreview = ({ src, title, poster, isActive = true }: ProjectVideoPreviewProps) => {
   const [playing, setPlaying] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [videoError, setVideoError] = useState(false);
@@ -21,6 +22,10 @@ const ProjectVideoPreview = ({ src, title, poster }: ProjectVideoPreviewProps) =
     setPlaying(false);
     setCompleted(true);
   };
+
+  useEffect(() => {
+    if (!isActive && playing) setPlaying(false);
+  }, [isActive, playing]);
 
   useEffect(() => {
     if (!playing || !youtubeUrl) return;
@@ -74,6 +79,8 @@ const ProjectVideoPreview = ({ src, title, poster }: ProjectVideoPreviewProps) =
       ) : (
         <button
           type="button"
+          tabIndex={isActive ? 0 : -1}
+          disabled={!isActive}
           data-completed={completed}
           className={`project-video-play absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white transition-opacity hover:bg-black/45 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-white ${completed ? 'pointer-events-none opacity-0' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}
           onClick={() => setPlaying(true)}

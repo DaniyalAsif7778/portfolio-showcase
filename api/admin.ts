@@ -2,6 +2,7 @@ type ApiRequest = {
   method?: string;
   headers: Record<string, string | string[] | undefined> & { host?: string; origin?: string; cookie?: string };
   body?: unknown;
+  config?: { supabaseUrl?: string; publishableKey?: string };
 };
 
 type ApiResponse = {
@@ -29,7 +30,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     }
   }
 
-  const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+  let body: unknown;
+  try {
+    body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+  } catch {
+    return res.status(400).json({ error: "Invalid request" });
+  }
   const action = (body as { action?: string } | null)?.action;
   if (!body || typeof body !== "object" || typeof action !== "string") {
     return res.status(400).json({ error: "Invalid request" });
@@ -40,17 +46,15 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(200).json({ success: true });
   }
 
-  const supabaseUrl = req.headers["x-supabase-url"];
-  const publishableKey = req.headers["x-supabase-publishable-key"];
-  const urlValue = Array.isArray(supabaseUrl) ? supabaseUrl[0] : supabaseUrl;
-  const keyValue = Array.isArray(publishableKey) ? publishableKey[0] : publishableKey;
+  const urlValue = req.config?.supabaseUrl ?? process.env.VITE_SUPABASE_URL;
+  const keyValue = req.config?.publishableKey ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
   let endpoint: URL;
   try {
     endpoint = new URL(String(urlValue));
   } catch {
     return res.status(400).json({ error: "Supabase configuration is invalid" });
   }
-  if (endpoint.protocol !== "https:" || !/^[a-z0-9-]+\.supabase\.co$/i.test(endpoint.hostname) || !keyValue) {
+  if (endpoint.protocol !== "https:" || !/^[a-z0-9-]+\.supabase\.co$/i.test(endpoint.hostname) || !keyValue || endpoint.pathname !== "/") {
     return res.status(400).json({ error: "Supabase configuration is invalid" });
   }
 
@@ -65,16 +69,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const upstream = await fetch(`${endpoint.origin}/functions/v1/admin-projects`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: String(keyValue),
-      Authorization: `Bearer ${String(keyValue)}`,
-      ...(token ? { "x-admin-token": token } : {}),
-    },
-    body: JSON.stringify(body),
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${endpoint.origin}/functions/v1/admin-projects`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: String(keyValue),
+        Authorization: `Bearer ${String(keyValue)}`,
+        ...(token ? { "x-admin-token": token } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return res.status(502).json({ error: "Admin service is unavailable" });
+  }
   const data = await upstream.json().catch(() => ({ error: "Admin service returned an invalid response" }));
 
   if (action === "login" && upstream.ok && typeof data?.token === "string") {

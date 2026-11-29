@@ -9,7 +9,7 @@ import { withCurrentProjectContent } from "@/lib/featuredProjectContent";
 import SEO from "@/components/SEO";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-interface Project {
+export interface ProjectDetailProject {
   id: string;
   slug: string;
   title: string;
@@ -20,7 +20,7 @@ interface Project {
   live_url: string | null;
   video_url: string | null;
   images: string[];
-  created_at: string;
+  created_at?: string | null;
   detail_content?: {
     labels?: Record<string, string>;
     timeline?: { title: string; summary: string; detail: string; focus: string[]; outcome: string }[];
@@ -29,10 +29,13 @@ interface Project {
   };
 }
 
-const ProjectDetail = () => {
-  const { slug } = useParams<{ slug: string }>();
-  const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(true);
+type ProjectDetailProps = { previewProject?: ProjectDetailProject; previewMode?: boolean };
+
+const ProjectDetail = ({ previewProject, previewMode = false }: ProjectDetailProps) => {
+  const { slug: routeSlug } = useParams<{ slug: string }>();
+  const slug = previewProject?.slug || routeSlug;
+  const [project, setProject] = useState<ProjectDetailProject | null>(previewProject || null);
+  const [loading, setLoading] = useState(!previewProject);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [detailsEntered, setDetailsEntered] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -41,17 +44,18 @@ const ProjectDetail = () => {
   const [videoMuted, setVideoMuted] = useState(true);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches,
+    previewMode || (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches),
   );
   const [selectedPhase, setSelectedPhase] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const imageCount = project?.images?.length ?? 0;
   const hasVideo = Boolean(project?.video_url);
-  const canShowVideo = hasVideo && isDesktopViewport;
-  const mediaCount = isDesktopViewport ? imageCount + (hasVideo ? 1 : 0) : 0;
+  const canShowVideo = hasVideo && isDesktopViewport && !previewMode;
+  const mediaCount = previewMode ? imageCount : isDesktopViewport ? imageCount + (hasVideo ? 1 : 0) : 0;
 
   useEffect(() => {
+    if (previewMode) return;
     const viewport = window.matchMedia("(min-width: 1024px)");
     const updateViewport = () => {
       setIsDesktopViewport(viewport.matches);
@@ -61,7 +65,7 @@ const ProjectDetail = () => {
     };
     viewport.addEventListener("change", updateViewport);
     return () => viewport.removeEventListener("change", updateViewport);
-  }, []);
+  }, [previewMode]);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -89,6 +93,18 @@ const ProjectDetail = () => {
 
   useEffect(() => {
     let active = true;
+    if (previewProject) {
+      setProject(previewProject);
+      setLoading(false);
+      setLoadError(null);
+      setDetailsEntered(true);
+      setSelectedImage(0);
+      setSelectedMedia(0);
+      setSelectedPhase(0);
+      setIsMediaRevealed(false);
+      setVideoMuted(true);
+      return () => { active = false; };
+    }
     const fetchProject = async () => {
       if (!slug) { setProject(null); setLoading(false); return; }
       setLoading(true);
@@ -97,9 +113,10 @@ const ProjectDetail = () => {
         const { data, error } = await supabase.from("projects").select("*").eq("slug", slug).single();
         if (!active) return;
         if (error && error.code !== "PGRST116") throw error;
-        setProject(data ? withCurrentProjectContent(data as Project) : null);
+        setProject(data ? withCurrentProjectContent(data as ProjectDetailProject) : null);
         setSelectedImage(0);
         setSelectedMedia(0);
+        setSelectedPhase(0);
         setIsMediaRevealed(false);
         setVideoMuted(true);
       } catch (error) {
@@ -116,9 +133,13 @@ const ProjectDetail = () => {
     }, () => { void fetchProject(); }).subscribe() : null;
     void fetchProject();
     return () => { active = false; if (updates) void supabase.removeChannel(updates); };
-  }, [slug, retryCount]);
+  }, [slug, retryCount, previewProject]);
 
   useEffect(() => {
+    if (previewMode) {
+      setDetailsEntered(true);
+      return;
+    }
     if (!project) return;
     const section = document.getElementById("project-overview");
     if (!section || !("IntersectionObserver" in window)) {
@@ -133,7 +154,7 @@ const ProjectDetail = () => {
     }, { threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
     observer.observe(section);
     return () => observer.disconnect();
-  }, [project]);
+  }, [project, previewMode]);
 
   if (loading) return <div className="min-h-screen bg-background"><main className="container pb-16 pt-8"><Skeleton className="mb-8 h-8 w-48" /><Skeleton className="mb-8 h-64 w-full" /><Skeleton className="h-32 w-full" /></main></div>;
 
@@ -152,6 +173,8 @@ const ProjectDetail = () => {
   const detailContent = project.detail_content || {};
   const labels = detailContent.labels || {};
   const backHomeLabel = labels.back_home?.trim() || "Back to home";
+  const liveLinkLabel = labels.live_link?.trim() || "View live project";
+  const sourceLinkLabel = labels.source_link?.trim() || "View source code";
   const showcasePhases = (detailContent.timeline || []).filter((phase) => phase.title?.trim());
   const projectFaqs = (detailContent.faqs || []).filter((item) => item.question?.trim() && item.answer?.trim());
   const renderTimeline = (placement: "hero" | "details") => showcasePhases.length > 0 && <section className={`project-showcase__timeline-section project-showcase__timeline-section--${placement}`} aria-label={labels.timeline_aria || undefined}>
@@ -164,15 +187,17 @@ const ProjectDetail = () => {
     </div>
   </section>;
 
-  return <div className="project-detail-page min-h-screen bg-background">
-    <Navbar projectMediaVisible={isDesktopViewport && isMediaRevealed} />
-    <SEO title={`${project.title} | Daniyal Asif`} description={project.description} path={`/projects/${project.slug}`} image={heroImage || "/daniyal-profile.png"} structuredData={{
+  return <div className={`project-detail-page min-h-screen bg-background${previewMode ? " project-detail-preview" : ""}`} onClickCapture={(event) => {
+    if (previewMode && event.target instanceof Element && event.target.closest("a")) event.preventDefault();
+  }}>
+    {!previewMode && <Navbar projectMediaVisible={isDesktopViewport && isMediaRevealed} />}
+    {!previewMode && <SEO title={`${project.title} | Daniyal Asif`} description={project.description} path={`/projects/${project.slug}`} image={heroImage || "/daniyal-profile.png"} structuredData={{
       "@type": "CreativeWork", name: project.title, description: project.description,
       url: `${import.meta.env.VITE_SITE_URL || "https://daniyal-porfolio-three.vercel.app"}/projects/${project.slug}`,
       image: heroImage, author: { "@type": "Person", "@id": `${import.meta.env.VITE_SITE_URL || "https://daniyal-porfolio-three.vercel.app"}/#person`, name: "Daniyal Asif" },
       keywords: project.tech_stack?.join(", "),
-    }} />
-    <main className={`project-showcase${!isDesktopViewport ? " project-showcase--text-only" : ""}`}>
+    }} />}
+    <main className={`project-showcase${previewMode ? " project-showcase--preview" : !isDesktopViewport ? " project-showcase--text-only" : ""}`}>
       <div className={`project-showcase__backdrop${isMediaRevealed ? " is-media-revealed" : ""}`}>
         {!isDesktopViewport ? <div className="project-showcase__empty" /> : isVideoActive ? <ProjectVideoScrub src={project.video_url!} poster={heroImage} title={project.title} muted={videoMuted} reduceMotion={reduceMotion} /> : project.images?.[activeImageIndex] ? <button type="button" className="project-showcase__poster-button" onClick={() => { if (!isMediaRevealed) { setIsMediaRevealed(true); return; } setSelectedImage(activeImageIndex); setGalleryOpen(true); }} aria-label={isMediaRevealed ? `Open full-size ${project.title} image ${activeImageIndex + 1}` : `Reveal ${project.title} image ${activeImageIndex + 1}`}><img src={project.images[activeImageIndex]} alt="" /></button> : <div className="project-showcase__empty" />}
         <div className={`project-showcase__shade${isVideoActive && videoMuted ? " is-muted" : ""}`} aria-hidden="true" />
@@ -181,14 +206,14 @@ const ProjectDetail = () => {
 
       <section className={`project-showcase__intro${isMediaRevealed ? " is-media-view" : ""}${!isDesktopViewport ? " is-media-hidden" : ""}`} aria-labelledby="project-title">
         <div className="project-showcase__intro-inner">
-          <Link to="/" className="project-showcase__back-link"><ArrowLeft size={16} /> {backHomeLabel}</Link>
+          {previewMode ? <span className="project-showcase__back-link"><ArrowLeft size={16} /> {backHomeLabel}</span> : <Link to="/" className="project-showcase__back-link"><ArrowLeft size={16} /> {backHomeLabel}</Link>}
           {labels.hero_eyebrow && <p className="eyebrow text-white/80">{labels.hero_eyebrow}{published ? ` · ${published}` : ""}</p>}
           <h1 id="project-title" className="max-w-3xl text-4xl font-extrabold tracking-tight text-primary sm:text-5xl md:text-6xl">{project.title}</h1>
           <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">{project.description}</p>
           {project.tech_stack?.length > 0 && <p className="text-sm font-medium text-white/75">{project.tech_stack.join(" · ")}</p>}
-          {(project.live_url && labels.live_link || project.github_url && labels.source_link) && <div className="flex flex-wrap gap-3 pt-1">
-            {project.live_url && labels.live_link && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">{labels.live_link} <ExternalLink size={16} /></a>}
-            {project.github_url && labels.source_link && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ${isDesktopViewport ? "border border-white/40 bg-black/20 text-white hover:bg-black/35" : "border border-border bg-card text-foreground hover:border-primary"}`}><Github size={16} /> {labels.source_link}</a>}
+          {(project.live_url || project.github_url) && <div className="flex flex-wrap gap-3 pt-1">
+            {project.live_url && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:opacity-90">{liveLinkLabel} <ExternalLink size={16} /></a>}
+            {project.github_url && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ${isDesktopViewport ? "border border-white/40 bg-black/20 text-white hover:bg-black/35" : "border border-border bg-card text-foreground hover:border-primary"}`}><Github size={16} /> {sourceLinkLabel}</a>}
           </div>}
           {labels.scroll_label && <a href="#project-overview" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/75 hover:text-white">{labels.scroll_label} <ArrowDown size={14} /></a>}
         </div>
@@ -225,7 +250,7 @@ const ProjectDetail = () => {
               {projectFaqs.map((item, index) => <details key={`${index}-${item.question}`}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
             </div>
           </section>}
-          {(labels.back_home || project.live_url && labels.live_link || project.github_url && labels.source_link) && <div className="mt-16 flex flex-wrap items-center justify-between gap-5 border-t border-border pt-8">{labels.back_home && <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:gap-3"><ArrowLeft size={16} /> {labels.back_home}</Link>}<div className="flex gap-5">{project.live_url && labels.live_link && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary">{labels.live_link} <ExternalLink size={15} /></a>}{project.github_url && labels.source_link && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary">{labels.source_link} <Github size={15} /></a>}</div></div>}
+          {(labels.back_home || project.live_url || project.github_url) && <div className="mt-16 flex flex-wrap items-center justify-between gap-5 border-t border-border pt-8">{labels.back_home && (previewMode ? <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft size={16} /> {labels.back_home}</span> : <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:gap-3"><ArrowLeft size={16} /> {labels.back_home}</Link>)}<div className="flex gap-5">{project.live_url && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary">{liveLinkLabel} <ExternalLink size={15} /></a>}{project.github_url && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary">{sourceLinkLabel} <Github size={15} /></a>}</div></div>}
         </div>
       </section>
     </main>

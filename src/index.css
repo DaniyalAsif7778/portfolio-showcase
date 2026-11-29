@@ -97,6 +97,38 @@ a, button {
 }
 main { animation: page-entry 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes page-entry { from { opacity: 0; } to { opacity: 1; } }
+.seo-static-page { box-sizing: border-box; width: min(100%, 80rem); min-height: 100vh; margin: 0 auto; padding: clamp(6rem, 12vh, 9rem) clamp(1.25rem, 5vw, 4rem) 5rem; color: hsl(var(--foreground)); background: hsl(var(--background)); }
+.seo-static-brand { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin-bottom: clamp(2.5rem, 7vh, 5rem); color: hsl(var(--foreground)); font-family: 'Manrope', sans-serif; font-size: .9rem; font-weight: 800; text-decoration: none; }
+.seo-static-brand span { color: hsl(var(--muted-foreground)); font-weight: 500; }
+.seo-static-eyebrow { margin: 0 0 1rem; color: hsl(var(--primary)); font-family: 'DM Mono', monospace; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+.seo-static-title { max-width: 13ch; margin: 0 0 1.4rem; font-size: clamp(2.6rem, 8vw, 6.4rem); line-height: .98; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.seo-static-description,.seo-static-details { max-width: 48rem; color: hsl(var(--muted-foreground)); font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.8; }
+.seo-static-description--project { margin-bottom: 1.5rem; }
+.seo-static-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.6rem; }
+.seo-static-link { display: inline-flex; min-height: 2.8rem; align-items: center; justify-content: center; border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .7rem 1.1rem; color: hsl(var(--primary)); background: hsl(var(--card)); font-size: .85rem; font-weight: 700; text-decoration: none; }
+.seo-static-link:hover { border-color: hsl(var(--primary)); transform: translateY(-2px); }
+.seo-static-back { display: inline-block; margin-bottom: 2.8rem; color: hsl(var(--primary)); font-size: .88rem; font-weight: 650; text-decoration: none; }
+.seo-static-stack { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.6rem 0; padding: 0; list-style: none; }
+.seo-static-stack li { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .45rem .7rem; color: hsl(var(--muted-foreground)); font-size: .8rem; }
+.seo-static-project-image { display: block; width: 100%; max-height: 70vh; margin: 2rem auto; border: 1px solid hsl(var(--border)); border-radius: 1rem; background: hsl(var(--card)); object-fit: contain; }
+.seo-static-details { margin-top: 1.6rem; }
+.seo-static-home__intro { display: grid; grid-template-columns: minmax(12rem, .7fr) minmax(0, 1.3fr); align-items: center; gap: clamp(2rem, 7vw, 6rem); }
+.seo-static-portrait { width: min(100%, 22rem); justify-self: center; border: 1px solid hsl(var(--border)); border-radius: 50%; }
+.seo-static-home .seo-static-title { max-width: 14ch; font-size: clamp(2.4rem, 6vw, 5.4rem); }
+.seo-static-home .seo-static-description { margin: 0; }
+.seo-static-section { margin-top: clamp(3rem, 8vw, 6rem); }
+.seo-static-section > h2 { margin: 0 0 1rem; color: hsl(var(--primary)); font-size: clamp(1.4rem, 3vw, 2rem); }
+.seo-static-skill-group { margin-top: 1.25rem; }
+.seo-static-skill-group h3 { margin: 0; font-size: 1rem; }
+.seo-static-skill-group ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: .65rem 0 0; padding: 0; list-style: none; }
+.seo-static-skill-group li { border: 1px solid hsl(var(--border)); border-radius: 999px; padding: .4rem .65rem; color: hsl(var(--muted-foreground)); font-size: .78rem; }
+.seo-static-project-card { margin-top: .85rem; border: 1px solid hsl(var(--border)); border-radius: 1rem; padding: 1.25rem; background: hsl(var(--card)); }
+.seo-static-project-card h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.seo-static-project-card h3 a,.seo-static-contact a { color: hsl(var(--primary)); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.seo-static-project-card p { margin: 0; color: hsl(var(--muted-foreground)); line-height: 1.7; }
+.seo-static-contact { margin-top: 2.5rem; color: hsl(var(--muted-foreground)); }
+@media (max-width: 700px) { .seo-static-page { padding-top: 5.5rem; } .seo-static-home__intro { grid-template-columns: minmax(0,1fr); gap: 2rem; } .seo-static-portrait { width: min(65vw,18rem); } }
+@media (prefers-reduced-motion: reduce) { .seo-static-link { transition: none; } }
 ::-webkit-scrollbar { width: 9px; }
 ::-webkit-scrollbar-track { background: hsl(var(--background)); }
 ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border: 2px solid hsl(var(--background)); border-radius: 9px; }

@@ -1,4 +1,4 @@
-import { useState, FormEvent, useRef } from 'react';
+import { useEffect, useState, FormEvent, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Send, Mail, User, MessageSquare, Loader2, CheckCircle, AlertCircle, FileText, Paperclip, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,7 +25,21 @@ const Contact = () => {
   const [rateLimited, setRateLimited] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const websiteFieldRef = useRef<HTMLInputElement>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+
+  const scheduleStatusReset = () => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = setTimeout(() => {
+      setStatus('idle');
+      setRateLimited(false);
+      statusTimerRef.current = null;
+    }, 5000);
+  };
+
+  useEffect(() => () => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -59,13 +73,13 @@ const Contact = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     // Hidden honeypot for basic bot filtering; humans never interact with it.
-    if (websiteFieldRef.current?.value) return;
+    if (websiteFieldRef.current?.value || status === 'loading') return;
     try {
       const lastSentAt = Number(window.localStorage.getItem(CONTACT_COOLDOWN_KEY) || 0);
       if (lastSentAt && Date.now() - lastSentAt < CONTACT_COOLDOWN_MS) {
         setRateLimited(true);
         setStatus('error');
-        setTimeout(() => { setStatus('idle'); setRateLimited(false); }, 5000);
+        scheduleStatusReset();
         return;
       }
     } catch {
@@ -85,9 +99,11 @@ const Contact = () => {
 
       // If there's an attachment, convert to base64
       if (attachment) {
-        const base64 = await new Promise<string>((resolve) => {
+        const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
+          reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read attachment.'));
+          reader.onerror = () => reject(reader.error ?? new Error('Could not read attachment.'));
+          reader.onabort = () => reject(new Error('Attachment reading was cancelled.'));
           reader.readAsDataURL(attachment);
         });
         templateParams.attachment = base64;
@@ -100,12 +116,6 @@ const Contact = () => {
       } catch {
         // The EmailJS service's own request limits still apply if storage is blocked.
       }
-      try {
-        window.localStorage.setItem(CONTACT_COOLDOWN_KEY, String(Date.now()));
-      } catch {
-        // The provider's own request limits remain active if browser storage is blocked.
-      }
-      
       setStatus('success');
       setFormData({ name: '', email: '', subject: '', message: '' });
       setAttachment(null);
@@ -114,10 +124,10 @@ const Contact = () => {
         fileInputRef.current.value = '';
       }
       
-      setTimeout(() => setStatus('idle'), 5000);
-    } catch (error) {
+      scheduleStatusReset();
+    } catch {
       setStatus('error');
-      setTimeout(() => setStatus('idle'), 5000);
+      scheduleStatusReset();
     }
   };
 
@@ -308,6 +318,8 @@ const Contact = () => {
                 {/* Status Messages */}
                 {status === 'success' && (
                   <motion.div
+                    role="status"
+                    aria-live="polite"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-2 text-green-500 justify-center"
@@ -319,6 +331,8 @@ const Contact = () => {
 
                 {status === 'error' && (
                   <motion.div
+                    role="alert"
+                    aria-live="assertive"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-center gap-2 text-destructive justify-center"

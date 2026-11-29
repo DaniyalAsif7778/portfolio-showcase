@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Upload,
@@ -42,6 +42,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { FieldLabel } from "@/components/admin/FieldHelp";
 import { TECH_STACK_PRESETS } from "@/components/admin/presets";
+import ProjectDetail, { type ProjectDetailProject } from "@/pages/ProjectDetail";
 import "./Admin.css";
 
 type Project = {
@@ -70,7 +71,7 @@ const detailLabelFields = [
   ["timeline_aria", "Timeline accessibility label", "Screen-reader description for the timeline navigation."], ["timeline_eyebrow", "Timeline label", "Small label above the timeline heading."], ["timeline_heading", "Timeline title", "Main heading for the project timeline."], ["timeline_description", "Timeline description", "Introductory sentence shown above the timeline steps."],
   ["phase_label", "Phase label", "Prefix shown with each timeline step, such as Phase."], ["phase_detail_label", "Phase detail label", "Label for the detailed text within each timeline step."], ["phase_focus_label", "Phase focus label", "Label for the focus points listed in each timeline step."], ["phase_outcome_label", "Phase outcome label", "Label for the result or outcome of each timeline step."],
   ["tech_heading", "Technology heading", "Heading above the scrolling project technology list."], ["faq_eyebrow", "FAQ label", "Small label above this project's FAQs."], ["faq_heading", "FAQ title", "Main heading above FAQs belonging to this project."],
-  ["live_link", "Live demo link label", "Text for the link to the published project."], ["source_link", "Source code link label", "Text for the repository link."], ["media_controls", "Media controls label", "Accessible description for the photo and video controls."],
+  ["media_controls", "Media controls label", "Accessible description for the photo and video controls."],
   ["previous_media", "Previous media label", "Accessible label for the button that shows the previous photo or video."], ["next_media", "Next media label", "Accessible label for the button that shows the next photo or video."], ["unmute_video", "Unmute video label", "Accessible label shown when the video is muted."], ["mute_video", "Mute video label", "Accessible label shown when the video has sound."],
 ] as const;
 
@@ -144,6 +145,8 @@ const Admin = () => {
   const [techInput, setTechInput] = useState("");
   const [mainImage, setMainImage] = useState<File | null>(null);
   const [otherImages, setOtherImages] = useState<File[]>([]);
+  const [localImagePreviews, setLocalImagePreviews] = useState<string[]>([]);
+  const [showPreviewMobile, setShowPreviewMobile] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -212,6 +215,38 @@ const Admin = () => {
   };
 
   const uploadImage = adminUpload;
+
+  useEffect(() => {
+    const files = [mainImage, ...otherImages].filter((file): file is File => Boolean(file));
+    const previews = files.map((file) => URL.createObjectURL(file));
+    setLocalImagePreviews(previews);
+    return () => previews.forEach((url) => URL.revokeObjectURL(url));
+  }, [mainImage, otherImages]);
+
+  const previewProject = useMemo<ProjectDetailProject>(() => {
+    const images = [...form.existingImages];
+    let localIndex = 0;
+    if (mainImage) {
+      const mainPreview = localImagePreviews[localIndex++];
+      if (mainPreview) images.unshift(mainPreview);
+    }
+    images.push(...localImagePreviews.slice(localIndex));
+    const slug = form.slug || form.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "project-preview";
+    return {
+      id: editingId || "project-preview",
+      title: form.title || "Your project title",
+      slug,
+      description: form.description || "Add a short summary to see how this project introduction will read.",
+      detailed_description: form.detailedDescription || null,
+      detail_content: form.detailContent,
+      live_url: form.liveUrl || null,
+      github_url: form.githubUrl || null,
+      video_url: form.videoUrl || null,
+      tech_stack: form.techStack,
+      images,
+      created_at: null,
+    };
+  }, [editingId, form, localImagePreviews, mainImage]);
 
   const logout = () => {
     clearAdminToken();
@@ -297,6 +332,13 @@ const Admin = () => {
 
   const removeTech = (tech: string) =>
     setForm({ ...form, techStack: form.techStack.filter((t) => t !== tech) });
+
+  const featuredTechSuggestions = ["React", "TypeScript", "Node.js", "PostgreSQL", "Tailwind CSS", "Supabase", "Docker", "OpenAI API", "Vercel AI SDK", "Playwright"];
+  const techSuggestions = (techInput.trim()
+    ? TECH_STACK_PRESETS.filter((tech) => tech.toLowerCase().includes(techInput.trim().toLowerCase()))
+    : featuredTechSuggestions)
+    .filter((tech) => !form.techStack.some((item) => item.toLowerCase() === tech.toLowerCase()))
+    .slice(0, 10);
 
   const removeExistingImage = (url: string) =>
     setForm({
@@ -753,11 +795,20 @@ const Admin = () => {
             <p className="eyebrow">Project content</p>
             <h1>{editingId ? "Edit project" : "Add a project"}</h1>
             <p>
-              Project details, links, images, and demo video are stored in
-              Supabase and appear across the portfolio.
+              Edit the content on the left and review the project page as it will appear to visitors.
             </p>
           </section>
+          <button
+            type="button"
+            className="admin-preview-mobile-toggle"
+            aria-expanded={showPreviewMobile}
+            onClick={() => setShowPreviewMobile((visible) => !visible)}
+          >
+            {showPreviewMobile ? "Hide live preview" : "Show live preview"}
+          </button>
+          <div className="admin-project-editor-layout">
           <motion.div
+            className="admin-project-editor-form"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
@@ -787,24 +838,36 @@ const Admin = () => {
 
               <section className="space-y-5 rounded-xl border border-border p-4 md:p-6" aria-label="Project page content">
                 <div><h2 className="text-lg font-semibold">Project page content</h2><p className="text-sm text-muted-foreground">Add content with fields below. Empty items are left out when saved.</p></div>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <details className="admin-editor-subsection">
+                  <summary>Page labels and accessibility text <span>{detailLabelFields.length} optional labels</span></summary>
+                  <div className="grid gap-3 sm:grid-cols-2">
                   {detailLabelFields.map(([key, label, description]) => <label key={key} className="space-y-1 text-sm"><FieldLabel label={label} description={description} /><Input value={form.detailContent.labels[key] || ""} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, labels: { ...f.detailContent.labels, [key]: e.target.value } } }))} /></label>)}
-                </div>
+                  </div>
+                </details>
+                <details className="admin-editor-subsection">
+                  <summary>Story sections <span>{form.detailContent.sections.length} added</span></summary>
                 <div className="space-y-3">
                   <div><h3 className="font-medium">Project detail sections</h3><p className="text-xs text-muted-foreground">Add as many sections as you need; empty sections are skipped on the public page.</p></div>
                   {form.detailContent.sections.map((section, index) => <div key={index} className="grid gap-2 rounded-lg border border-border p-3"><div className="flex gap-2"><label className="min-w-0 flex-1 space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} heading`} description="Heading visitors see above this section's explanation." /><Input aria-label={`Section ${index + 1} heading`} placeholder="e.g. The challenge" value={section.heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, heading: e.target.value } : item) } }))} /></label><Button type="button" variant="ghost" size="icon" aria-label={`Remove section ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div><label className="space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} explanation`} description="Write the paragraphs that explain the feature, decision, or result. Leave blank to hide this section." /><Textarea aria-label={`Section ${index + 1} body`} placeholder="Explain the feature or project decision..." rows={3} value={section.body} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, body: e.target.value } : item) } }))} /></label></div>)}
                   <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: [...f.detailContent.sections, { heading: "", body: "" }] } }))}><Plus size={16} className="mr-2" />Add section</Button>
                 </div>
+                </details>
+                <details className="admin-editor-subsection">
+                  <summary>Project timeline <span>{form.detailContent.timeline.length} phases</span></summary>
                 <div className="space-y-3">
                   <div><h3 className="font-medium">Project timeline</h3><p className="text-xs text-muted-foreground">Each phase becomes a point visitors can select to read its details.</p></div>
                   {form.detailContent.timeline.map((phase, index) => <div key={index} className="space-y-2 rounded-lg border border-border p-3"><div className="flex gap-2"><label className="min-w-0 flex-1 space-y-1 text-sm"><FieldLabel label={`Phase ${index + 1} title`} description="Short name displayed beside this point on the project timeline." /><Input aria-label={`Phase ${index + 1} title`} placeholder="e.g. Planning" value={phase.title} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, title: e.target.value } : item) } }))} /></label><Button type="button" variant="ghost" size="icon" aria-label={`Remove phase ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div><label className="block space-y-1 text-sm"><FieldLabel label="One-line summary" description="Short sentence shown when this timeline phase is selected." /><Input placeholder="Summarize this phase" aria-label={`Phase ${index + 1} summary`} value={phase.summary} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, summary: e.target.value } : item) } }))} /></label><label className="block space-y-1 text-sm"><FieldLabel label="Phase explanation" description="Longer description of what happened during this phase." /><Textarea placeholder="Describe the work completed..." aria-label={`Phase ${index + 1} details`} value={phase.detail} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, detail: e.target.value } : item) } }))} /></label><label className="block space-y-1 text-sm"><FieldLabel label="Focus points" description="Add one short point per line. Each line is displayed as a separate item." /><Textarea placeholder="One focus point per line" aria-label={`Phase ${index + 1} focus points`} value={phase.focus.join("\n")} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, focus: e.target.value.split("\n") } : item) } }))} /></label><label className="block space-y-1 text-sm"><FieldLabel label="Outcome" description="The result or impact of this phase." /><Textarea placeholder="Describe the outcome" aria-label={`Phase ${index + 1} outcome`} value={phase.outcome} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, outcome: e.target.value } : item) } }))} /></label></div>)}
                   <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: [...f.detailContent.timeline, { title: "", summary: "", detail: "", focus: [], outcome: "" }] } }))}><Plus size={16} className="mr-2" />Add timeline phase</Button>
                 </div>
+                </details>
+                <details className="admin-editor-subsection">
+                  <summary>Project FAQs <span>{form.detailContent.faqs.length} added</span></summary>
                 <div className="space-y-3">
                   <div><h3 className="font-medium">Project FAQs</h3><p className="text-xs text-muted-foreground">These FAQs appear only on this project's page.</p></div>
                   {form.detailContent.faqs.map((faq, index) => <div key={index} className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[1fr_1.5fr_auto]"><label className="space-y-1 text-sm"><FieldLabel label={`Question ${index + 1}`} description="A question visitors may ask about this project." /><Input aria-label={`Project FAQ ${index + 1} question`} placeholder="Ask a project-specific question" value={faq.question} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.map((item, i) => i === index ? { ...item, question: e.target.value } : item) } }))} /></label><label className="space-y-1 text-sm"><FieldLabel label={`Answer ${index + 1}`} description="Answer the question with details about this project." /><Textarea aria-label={`Project FAQ ${index + 1} answer`} placeholder="Write the answer" value={faq.answer} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.map((item, i) => i === index ? { ...item, answer: e.target.value } : item) } }))} /></label><Button type="button" variant="ghost" size="icon" aria-label={`Remove project FAQ ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: f.detailContent.faqs.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div>)}
                   <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, faqs: [...f.detailContent.faqs, { question: "", answer: "" }] } }))}><Plus size={16} className="mr-2" />Add project FAQ</Button>
                 </div>
+                </details>
               </section>
 
               <div className="space-y-2">
@@ -1005,6 +1068,10 @@ const Admin = () => {
                     setForm({ ...form, liveUrl: e.target.value })
                   }
                 />
+                <label className="block space-y-1 text-sm font-medium text-foreground">
+                  <FieldLabel label="Live demo button text" description="Visitors see this on the project button instead of the URL." />
+                  <Input placeholder="View live project" value={form.detailContent.labels.live_link || ""} onChange={(e) => setForm((current) => ({ ...current, detailContent: { ...current.detailContent, labels: { ...current.detailContent.labels, live_link: e.target.value } } }))} />
+                </label>
               </div>
 
               <div className="space-y-2">
@@ -1018,6 +1085,10 @@ const Admin = () => {
                     setForm({ ...form, githubUrl: e.target.value })
                   }
                 />
+                <label className="block space-y-1 text-sm font-medium text-foreground">
+                  <FieldLabel label="Source code button text" description="Visitors see this on the project button instead of the URL." />
+                  <Input placeholder="View source code" value={form.detailContent.labels.source_link || ""} onChange={(e) => setForm((current) => ({ ...current, detailContent: { ...current.detailContent, labels: { ...current.detailContent.labels, source_link: e.target.value } } }))} />
+                </label>
               </div>
 
               <div className="space-y-2">
@@ -1079,8 +1150,9 @@ const Admin = () => {
                     <Plus size={18} />
                   </Button>
                 </div>
-                <div className="admin-preset-list" aria-label="Suggested technologies">
-                  {TECH_STACK_PRESETS.filter((tech) => !form.techStack.some((item) => item.toLowerCase() === tech.toLowerCase())).map((tech) => <button key={tech} type="button" className="admin-preset" aria-label={`Add ${tech} to technology stack`} onClick={() => addTech(tech)}>{tech}</button>)}
+                <p className="text-xs text-muted-foreground">{techSuggestions.length ? "Suggestions · type to search the full catalog" : "No matching suggestion · press Enter to add your custom value"}</p>
+                <div className="admin-preset-list admin-preset-list--catalog" aria-label="Technology stack suggestions">
+                  {techSuggestions.map((tech) => <button key={tech} type="button" className="admin-preset" aria-label={`Add ${tech} to technology stack`} onClick={() => addTech(tech)}>{tech}</button>)}
                 </div>
                 {form.techStack.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
@@ -1090,7 +1162,7 @@ const Admin = () => {
                         className="px-3 py-1 text-sm rounded-full bg-secondary text-primary flex items-center gap-1"
                       >
                         {tech}
-                        <button type="button" onClick={() => removeTech(tech)}>
+                        <button type="button" onClick={() => removeTech(tech)} aria-label={`Remove ${tech}`}>
                           <X size={14} />
                         </button>
                       </span>
@@ -1118,6 +1190,16 @@ const Admin = () => {
               </Button>
             </form>
           </motion.div>
+          <aside className={`admin-project-preview${showPreviewMobile ? " is-mobile-open" : ""}`} aria-label="Live project detail preview">
+            <header className="admin-project-preview__header">
+              <div><p className="eyebrow">Live preview</p><h2>{form.title || "Untitled project"}</h2><p>Updates as you edit · links are disabled here</p></div>
+              <span className="admin-project-preview__status" aria-label="Preview updates automatically"><span />Live</span>
+            </header>
+            <div className="admin-project-preview__frame">
+              <ProjectDetail previewProject={previewProject} previewMode />
+            </div>
+          </aside>
+          </div>
         </main>
       </div>
     </div>

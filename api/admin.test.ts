@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import handler from "./admin";
 
 const makeResponse = () => {
@@ -14,12 +14,19 @@ const makeResponse = () => {
 };
 
 describe("same-origin admin session proxy", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "public-key");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it("stores the Edge Function session in an HttpOnly cookie", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ token: "secret-session", expiresIn: 7200000 }), { status: 200 })));
     const res = makeResponse();
-    await handler({ method: "POST", headers: { host: "portfolio.test", origin: "https://portfolio.test", "x-supabase-url": "https://example.supabase.co", "x-supabase-publishable-key": "public-key" }, body: { action: "login" } }, res);
+    await handler({ method: "POST", headers: { host: "portfolio.test", origin: "https://portfolio.test" }, body: { action: "login" } }, res);
 
     expect(res.statusCode).toBe(200);
     expect(res.headers["Set-Cookie"]).toContain("HttpOnly");
@@ -42,7 +49,7 @@ describe("same-origin admin session proxy", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const res = makeResponse();
-    await handler({ method: "POST", headers: { host: "portfolio.test", "x-supabase-url": "https://example.supabase.co", "x-supabase-publishable-key": "public-key" }, body: { action: "verify" } }, res);
+    await handler({ method: "POST", headers: { host: "portfolio.test" }, body: { action: "verify" } }, res);
 
     expect(res.statusCode).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -52,7 +59,7 @@ describe("same-origin admin session proxy", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ready: true }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const res = makeResponse();
-    await handler({ method: "POST", headers: { host: "portfolio.test", "x-supabase-url": "https://example.supabase.co", "x-supabase-publishable-key": "public-key" }, body: { action: "login_status" } }, res);
+    await handler({ method: "POST", headers: { host: "portfolio.test" }, body: { action: "login_status" } }, res);
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ ready: true });

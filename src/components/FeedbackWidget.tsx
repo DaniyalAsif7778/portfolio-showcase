@@ -18,7 +18,23 @@ const FeedbackWidget = () => {
   const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<FeedbackStatus>("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [footerVisible, setFooterVisible] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const footer = document.querySelector(".site-footer");
+    if (!footer || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setFooterVisible(entry.isIntersecting);
+    });
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  useEffect(() => {
+    if (footerVisible) setIsOpen(false);
+  }, [footerVisible]);
 
   useEffect(() => {
     setIsOpen(false);
@@ -86,7 +102,7 @@ const FeedbackWidget = () => {
   };
 
   return (
-    <div className={`feedback-widget${isOpen ? " is-open" : ""}`}>
+    <div className={`feedback-widget${isOpen ? " is-open" : ""}${footerVisible ? " is-footer-visible" : ""}`} aria-hidden={footerVisible}>
       {isOpen && (
         <section id="feedback-panel" className="feedback-panel" role="region" aria-labelledby="feedback-title" aria-describedby="feedback-context">
           <header className="feedback-panel__header">
@@ -140,10 +156,12 @@ const FeedbackWidget = () => {
         className="feedback-widget__trigger"
         aria-expanded={isOpen}
         aria-controls="feedback-panel"
+        aria-label={isOpen ? "Close feedback" : "Give feedback"}
+        tabIndex={footerVisible ? -1 : 0}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {isOpen ? <X size={17} /> : <MessageSquareText size={17} />}
-        <span>{isOpen ? "Close" : "Give feedback"}</span>
+        {isOpen ? <X size={18} aria-hidden="true" /> : <MessageSquareText size={18} aria-hidden="true" />}
+        <span className="feedback-widget__tooltip" aria-hidden="true">{isOpen ? "Close feedback" : "Give feedback"}</span>
       </button>
     </div>
   );

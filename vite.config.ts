@@ -1,9 +1,11 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import path from "path";
 import adminHandler from "./api/admin";
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
   plugins: [{
     name: "local-admin-api",
     configureServer(server) {
@@ -26,8 +28,10 @@ export default defineConfig(() => ({
               host: req.headers.host,
               origin: req.headers.origin,
               cookie: req.headers.cookie,
-              "x-supabase-url": req.headers["x-supabase-url"],
-              "x-supabase-publishable-key": req.headers["x-supabase-publishable-key"],
+            },
+            config: {
+              supabaseUrl: env.VITE_SUPABASE_URL,
+              publishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY,
             },
             body,
           }, {
@@ -67,4 +71,5 @@ export default defineConfig(() => ({
       },
     },
   },
-}));
+  };
+});

@@ -535,6 +535,7 @@ const Index = () => {
                             src={project.video_url}
                             poster={project.images?.[0]}
                             title={project.title}
+                            isActive={!projectDeckPinned || activeProject === index}
                           />
                         )}
                         <span className="project-art-caption">
@@ -589,10 +590,10 @@ const Index = () => {
             <div className="about-profile-col home-reveal">
               <div className="about-profile flex flex-row items-center justify-between gap-6">
                 <h2 id="about-title" className="section-heading flex flex-col">
-                  <h1>About</h1>
-                  <h1 className="ml-[clamp(1rem,12vw,9rem)] text-[#0C6869]">
+                  <span>About</span>
+                  <span className="ml-[clamp(1rem,12vw,9rem)] text-[#0C6869]">
                     {settings.name.split(" ")[0]}.
-                  </h1>
+                  </span>
                 </h2>
                 <div className="about-photo-wrap">
                   <img

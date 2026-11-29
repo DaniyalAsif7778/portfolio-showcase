@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { adminCall } from '@/lib/adminApi';
 import { FieldLabel } from '@/components/admin/FieldHelp';
-import { SKILL_CATEGORY_PRESETS, SKILL_NAME_PRESETS } from '@/components/admin/presets';
+import { getPresetSkillCategory, SKILL_CATEGORY_PRESETS, SKILL_NAME_PRESETS } from '@/components/admin/presets';
 
 type Skill = {
   id: string;
@@ -20,19 +20,13 @@ type Skill = {
 
 type SkillCategory = { id: string; name: string; sort_order: number };
 const empty = { name: '', percentage: 80, color: 'hsl(174 72% 56%)', category: 'Frontend', featured: false, sort_order: 0 };
-const skillCategory = (name: string) => {
-  if (['Node.js', 'Express.js', 'REST APIs'].includes(name)) return 'Backend';
-  if (['MongoDB', 'Supabase'].includes(name)) return 'Database';
-  if (['Git & GitHub'].includes(name)) return 'DevOps & Tools';
-  return 'Frontend';
-};
-
 const AdminSkills = () => {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [categories, setCategories] = useState<SkillCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ ...empty });
+  const [skillSearch, setSkillSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [categoryEditorOpen, setCategoryEditorOpen] = useState(false);
@@ -60,12 +54,14 @@ const AdminSkills = () => {
   const startNew = (category = empty.category) => {
     setEditingId(null);
     setForm({ ...empty, category, sort_order: skills.length + 1 });
+    setSkillSearch('');
     setOpen(true);
   };
 
   const startEdit = (skill: Skill) => {
     setEditingId(skill.id);
     setForm({ name: skill.name, percentage: skill.percentage, color: skill.color, category: skill.category, featured: skill.featured, sort_order: skill.sort_order });
+    setSkillSearch('');
     setOpen(true);
   };
 
@@ -123,6 +119,15 @@ const AdminSkills = () => {
     return aOrder - bOrder || a.localeCompare(b);
   });
   const existingSkillNames = new Set(skills.filter((skill) => skill.id !== editingId).map((skill) => skill.name.toLowerCase()));
+  const featuredSuggestions = ['React', 'TypeScript', 'JavaScript', 'Tailwind CSS', 'Node.js', 'Python', 'PostgreSQL', 'Docker', 'Git', 'OpenAI API', 'Vercel AI SDK', 'Playwright'];
+  const catalogSearch = skillSearch.trim().toLowerCase();
+  const skillSuggestions = (catalogSearch
+    ? SKILL_NAME_PRESETS
+    : [...featuredSuggestions, ...SKILL_NAME_PRESETS])
+    .filter((name, index, names) => names.indexOf(name) === index
+      && (!existingSkillNames.has(name.toLowerCase()) || name === form.name)
+      && (!catalogSearch || name.toLowerCase().includes(catalogSearch)))
+    .slice(0, 12);
 
   return (
     <div className="admin-skills-page">
@@ -143,13 +148,14 @@ const AdminSkills = () => {
         <form onSubmit={save} className="admin-skill-form glass-card">
           <header className="admin-skill-form__heading"><div><p className="eyebrow">{editingId ? 'Update an entry' : 'Add an entry'}</p><h2>{editingId ? `Edit ${form.name}` : `Add a skill to ${form.category}`}</h2></div><Button type="button" size="icon" variant="ghost" aria-label="Close skill form" onClick={() => setOpen(false)}><X size={17} /></Button></header>
           <div className="admin-skill-form__grid">
-            <div className="space-y-2"><FieldLabel label="Skill name *" description="The technology or capability shown on your public Skills section. Select a suggestion or enter your own." /><Input aria-label="Skill name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />
-              <p className="text-xs text-muted-foreground">Quick add</p><div className="admin-preset-list" aria-label="Suggested skill names">
-                {SKILL_NAME_PRESETS.filter((name) => !existingSkillNames.has(name.toLowerCase()) || name === form.name).map((name) => <button key={name} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, name, category: skillCategory(name) }))}>{name}</button>)}
+            <div className="space-y-2"><FieldLabel label="Skill name *" description="Choose a catalog suggestion or enter any language, framework, tool, or capability you use." /><Input aria-label="Skill name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />
+              <Input aria-label="Search skill catalog" value={skillSearch} onChange={(event) => setSkillSearch(event.target.value)} placeholder="Search languages, frameworks, tools, AI…" />
+              <p className="text-xs text-muted-foreground">{skillSuggestions.length ? `Suggestions${skillSearch ? ` matching “${skillSearch}”` : ''}` : 'No matching suggestions. Your custom skill name is still available above.'}</p>
+              <div className="admin-preset-list admin-preset-list--catalog" aria-label="Skill catalog suggestions">
+                {skillSuggestions.map((name) => <button key={name} type="button" className="admin-preset" aria-label={name} onClick={() => setForm((current) => ({ ...current, name, category: getPresetSkillCategory(name) }))}>{name}<span>{getPresetSkillCategory(name)}</span></button>)}
               </div>
             </div>
-            <div className="space-y-2"><FieldLabel label="Category" description="Choose the group this skill belongs to. You can select an existing category or type a new name." /><Input aria-label="Category" list="admin-skill-categories" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} placeholder="Choose or enter a category" /><datalist id="admin-skill-categories">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...orderedCategories])).map((category) => <option value={category} key={category} />)}</datalist>
-              <div className="admin-preset-list" aria-label="Suggested categories">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...orderedCategories])).map((category) => <button key={category} type="button" className="admin-preset" onClick={() => setForm((current) => ({ ...current, category }))}>{category}</button>)}</div>
+            <div className="space-y-2"><FieldLabel label="Category" description="The catalog chooses a likely category. You can change it or enter a custom group." /><Input aria-label="Category" list="admin-skill-categories" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))} placeholder="Choose or enter a category" /><datalist id="admin-skill-categories">{Array.from(new Set([...SKILL_CATEGORY_PRESETS, ...orderedCategories])).map((category) => <option value={category} key={category} />)}</datalist>
             </div>
             <label className="space-y-2 text-sm"><FieldLabel label="Accent color" description="Color used for this skill's marker. Use a CSS color, hex value, or HSL value." /><Input value={form.color} onChange={(event) => setForm((current) => ({ ...current, color: event.target.value }))} /></label>
             <label className="space-y-2 text-sm"><FieldLabel label="Display order" description="Smaller numbers display earlier within this category." /><Input type="number" value={form.sort_order} onChange={(event) => setForm((current) => ({ ...current, sort_order: Number(event.target.value) }))} /></label>

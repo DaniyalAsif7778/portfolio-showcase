@@ -6,8 +6,6 @@ const requestAdmin = async (body: Record<string, unknown>) => {
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
-      'x-supabase-url': import.meta.env.VITE_SUPABASE_URL,
-      'x-supabase-publishable-key': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     },
     body: JSON.stringify(body),
   });
