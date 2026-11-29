@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Admin from './Admin';
 
@@ -60,6 +60,40 @@ describe('Admin page', () => {
     fireEvent.click(screen.getByRole('button', { name: /add your first project/i }));
     expect(await screen.findByRole('heading', { name: 'Add a project' })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('YouTube, Cloudinary, or direct MP4/WebM link')).toBeInTheDocument();
+  });
+
+  it('sends custom timeline headings with project content for database persistence', async () => {
+    adminLogin.mockImplementation(async () => { hasAdminSession.mockResolvedValue(true); });
+    render(<Admin />);
+    await screen.findByText('Sign in to manage the content shown on your public portfolio.');
+    fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'correct-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: /add your first project/i }));
+    fireEvent.change(screen.getByPlaceholderText('My Awesome Project'), { target: { value: 'Timeline demo' } });
+    fireEvent.change(screen.getByPlaceholderText('Brief project overview...'), { target: { value: 'A project used to confirm persistence.' } });
+    fireEvent.click(screen.getByText('Project timeline', { selector: 'summary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add timeline phase' }));
+    fireEvent.change(screen.getByLabelText('Phase 1 title'), { target: { value: 'Planning' } });
+    fireEvent.change(screen.getByLabelText('Phase 1 explanation heading'), { target: { value: 'Technical decisions' } });
+    fireEvent.change(screen.getByLabelText('Phase 1 focus heading'), { target: { value: 'Key priorities' } });
+    fireEvent.change(screen.getByLabelText('Phase 1 outcome heading'), { target: { value: 'Result' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    await waitFor(() => expect(adminCall).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'project_create',
+      project: expect.objectContaining({
+        detail_content: expect.objectContaining({
+          timeline: [expect.objectContaining({
+            title: 'Planning',
+            detail_heading: 'Technical decisions',
+            focus_heading: 'Key priorities',
+            outcome_heading: 'Result',
+          })],
+        }),
+      }),
+    })));
   });
 
   it('provides collapsible section menu navigation after authentication', async () => {
