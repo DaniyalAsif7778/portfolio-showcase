@@ -311,7 +311,7 @@ const ProjectDetail = ({
         aria-label={labels.timeline_aria || undefined}
       >
         <div
-          className={`${placement === "hero" ? "container " : ""}project-showcase__timeline-inner`}
+          className={`${placement === "hero" ? "container " : ""} project-showcase__timeline-inner `}
         >
           {(labels.timeline_eyebrow ||
             labels.timeline_heading ||
@@ -332,7 +332,7 @@ const ProjectDetail = ({
               )}
             </div>
           )}
-          <div className="project-showcase__timeline-layout">
+          <div className="project-showcase__timeline-layout ">
             <ol
               className="project-showcase__timeline"
               aria-label="Project timeline"
