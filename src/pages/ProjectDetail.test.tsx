@@ -112,6 +112,30 @@ describe('ProjectDetail', () => {
     expect(screen.getAllByRole('link', { name: 'Back to home' })).toHaveLength(2);
   });
 
+  it('uses stable accessible media labels and renders technology without optional labels', async () => {
+    single.mockResolvedValue({
+      data: {
+        id: '1',
+        slug: 'demo',
+        title: 'Demo project',
+        description: 'A demo',
+        tech_stack: ['React', 'TypeScript'],
+        video_url: 'https://cdn.example.com/demo.mp4',
+        images: ['/demo-1.png'],
+        detail_content: {},
+      },
+      error: null,
+    });
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo project' });
+    expect(screen.getByRole('button', { name: 'Unmute video' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Project media' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous project media' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next project media' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Technology' })).toBeInTheDocument();
+  });
+
   it('distinguishes a failed request from an unknown project and lets the visitor retry', async () => {
     single.mockResolvedValueOnce({ data: null, error: { code: '500', message: 'database unavailable' } });
     single.mockResolvedValueOnce({ data: { id: '1', slug: 'demo', title: 'Demo recovered', description: 'A demo', tech_stack: [], images: [] }, error: null });
@@ -122,5 +146,53 @@ describe('ProjectDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(await screen.findByRole('heading', { name: 'Demo recovered' })).toBeInTheDocument();
     await waitFor(() => expect(single).toHaveBeenCalledTimes(2));
+  });
+
+  it('clamps the preview timeline selection when phases are removed', async () => {
+    const phase = {
+      title: 'Planning',
+      summary: 'Plan the work',
+      detail: '',
+      focus: [],
+      outcome: '',
+    };
+    const initialProject = {
+      id: 'preview',
+      slug: 'preview',
+      title: 'Preview',
+      description: 'Preview description',
+      detailed_description: null,
+      tech_stack: [],
+      github_url: null,
+      live_url: null,
+      video_url: null,
+      images: [],
+      detail_content: {
+        timeline: [
+          phase,
+          { ...phase, title: 'Build', summary: 'Build the result' },
+        ],
+      },
+    };
+    const shortenedProject = {
+      ...initialProject,
+      detail_content: { timeline: [phase] },
+    };
+    const view = render(
+      <MemoryRouter>
+        <ProjectDetail previewProject={initialProject} previewMode />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Build/i }));
+    expect(screen.getByRole('button', { name: /Build/i })).toHaveAttribute('aria-current', 'step');
+
+    view.rerender(
+      <MemoryRouter>
+        <ProjectDetail previewProject={shortenedProject} previewMode />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('button', { name: /Planning/i })).toHaveAttribute('aria-current', 'step');
   });
 });

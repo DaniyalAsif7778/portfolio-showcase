@@ -232,6 +232,19 @@ const ProjectDetail = ({
     return () => observer.disconnect();
   }, [project, previewMode]);
 
+  useEffect(() => {
+    const phaseCount =
+      project?.detail_content?.timeline?.filter((phase) => phase.title?.trim())
+        .length ?? 0;
+    if (phaseCount === 0) {
+      setSelectedPhase(0);
+      return;
+    }
+    setSelectedPhase((current) =>
+      current >= phaseCount ? 0 : current,
+    );
+  }, [project?.detail_content?.timeline]);
+
   if (loading)
     return (
       <div className="min-h-screen bg-background">
@@ -298,6 +311,16 @@ const ProjectDetail = ({
   const backHomeLabel = labels.back_home?.trim() || "Back to home";
   const liveLinkLabel = labels.live_link?.trim() || "View live project";
   const sourceLinkLabel = labels.source_link?.trim() || "View source code";
+  const closeMediaLabel = labels.close_media?.trim() || "Close media view";
+  const mediaControlsLabel = labels.media_controls?.trim() || "Project media";
+  const previousMediaLabel =
+    labels.previous_media?.trim() || "Previous project media";
+  const nextMediaLabel =
+    labels.next_media?.trim() || "Next project media";
+  const unmuteVideoLabel = labels.unmute_video?.trim() || "Unmute video";
+  const muteVideoLabel = labels.mute_video?.trim() || "Mute video";
+  const technologyHeadingLabel =
+    labels.tech_heading?.trim() || "Technology";
   const showcasePhases = (detailContent.timeline || []).filter((phase) =>
     phase.title?.trim(),
   );
@@ -532,16 +555,11 @@ const ProjectDetail = ({
             >
               {project.title}
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="w-full text-base leading-relaxed text-white/85 sm:text-lg">
               {project.description}
             </p>
-            {project.tech_stack?.length > 0 && (
-              <p className="text-sm font-medium text-white/75">
-                {project.tech_stack.join(" · ")}
-              </p>
-            )}
             {(project.live_url || project.github_url) && (
-              <div className="project-showcase__intro-actions flex flex-wrap gap-3 pt-1">
+              <div className="project-showcase__intro-actions flex flex-row flex-wrap gap-2 pt-1 sm:gap-3">
                 {project.live_url && (
                   <a
                     href={project.live_url}
@@ -577,7 +595,7 @@ const ProjectDetail = ({
             <button
               type="button"
               className="project-showcase__unmute"
-              aria-label={videoMuted ? labels.unmute_video : labels.mute_video}
+              aria-label={videoMuted ? unmuteVideoLabel : muteVideoLabel}
               aria-pressed={!videoMuted}
               onClick={() => {
                 const nextMuted = !videoMuted;
@@ -592,7 +610,7 @@ const ProjectDetail = ({
             <button
               type="button"
               className="project-showcase__close-photo"
-              aria-label={labels.close_media || "Close image view"}
+              aria-label={closeMediaLabel}
               onClick={() => setIsMediaRevealed(false)}
             >
               <X size={19} />
@@ -602,12 +620,12 @@ const ProjectDetail = ({
             <div
               className="project-showcase__media-controls"
               role="group"
-              aria-label={labels.media_controls}
+              aria-label={mediaControlsLabel}
             >
               <button
                 type="button"
                 onClick={() => moveMedia(-1)}
-                aria-label={labels.previous_media}
+                aria-label={previousMediaLabel}
               >
                 <ArrowLeft size={19} />
               </button>
@@ -617,7 +635,7 @@ const ProjectDetail = ({
               <button
                 type="button"
                 onClick={() => moveMedia(1)}
-                aria-label={labels.next_media}
+                aria-label={nextMediaLabel}
               >
                 <ArrowRight size={19} />
               </button>
@@ -730,12 +748,12 @@ const ProjectDetail = ({
                 </div>
               </DialogContent>
             </Dialog>
-            {project.tech_stack?.length > 0 && labels.tech_heading && (
+            {project.tech_stack?.length > 0 && (
               <section
                 className="project-showcase__tech-strip"
-                aria-label={labels.tech_heading}
+                aria-label={technologyHeadingLabel}
               >
-                <p className="eyebrow mb-5">{labels.tech_heading}</p>
+                <p className="eyebrow mb-5">{technologyHeadingLabel}</p>
                 <div
                   className="project-showcase__tech-track"
                   aria-hidden="true"
@@ -787,7 +805,7 @@ const ProjectDetail = ({
               </section>
             )}
             {(labels.back_home || project.live_url || project.github_url) && (
-              <div className="mt-16 flex flex-wrap items-center justify-between gap-5 border-t border-border pt-8">
+              <div className="mt-16 flex flex-wrap items-center justify-between gap-5 pt-8">
                 {labels.back_home &&
                   (previewMode ? (
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">

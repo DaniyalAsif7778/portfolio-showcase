@@ -6,6 +6,16 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { adminCall } from '@/lib/adminApi';
 import { FieldLabel } from '@/components/admin/FieldHelp';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { getPresetSkillCategory, SKILL_CATEGORY_PRESETS, SKILL_NAME_PRESETS } from '@/components/admin/presets';
 
 type Skill = {
@@ -29,6 +39,7 @@ const AdminSkills = () => {
   const [skillSearch, setSkillSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleteSkillTarget, setDeleteSkillTarget] = useState<Skill | null>(null);
   const [categoryEditorOpen, setCategoryEditorOpen] = useState(false);
   const [categoryName, setCategoryName] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
@@ -99,7 +110,6 @@ const AdminSkills = () => {
   };
 
   const remove = async (skill: Skill) => {
-    if (!confirm(`Delete skill "${skill.name}"?`)) return;
     try {
       await adminCall({ action: 'skill_delete', id: skill.id });
       toast({ title: 'Skill deleted' });
@@ -173,11 +183,40 @@ const AdminSkills = () => {
             const categorySkills = skills.filter((skill) => (skill.category || 'Other') === category).sort((a, b) => a.sort_order - b.sort_order);
             return <section key={category} className="admin-skill-category" aria-label={`${category} skills`}>
               <header className="admin-skill-category__heading"><div><h3>{category}</h3><p>{categorySkills.length} {categorySkills.length === 1 ? 'skill' : 'skills'}</p></div><Button type="button" size="sm" variant="outline" onClick={() => { setCategoryEditorOpen(false); startNew(category); }}><Plus size={15} className="mr-1" />Add skill</Button></header>
-              {categorySkills.length ? <div className="admin-skill-list">{categorySkills.map((skill) => <article key={skill.id} className="admin-skill-card"><span className="admin-skill-card__swatch" style={{ background: skill.color }} /><div className="admin-skill-card__copy"><strong>{skill.name}</strong><span>Order {skill.sort_order}{skill.featured ? ' · On homepage' : ''}</span></div><Button type="button" size="icon" variant="outline" onClick={() => startEdit(skill)} aria-label={`Edit ${skill.name}`}><Pencil size={15} /></Button><Button type="button" size="icon" variant="destructive" onClick={() => void remove(skill)} aria-label={`Delete ${skill.name}`}><Trash2 size={15} /></Button></article>)}</div> : <p className="admin-skill-category__empty">No skills in this category yet. Use <strong>Add skill</strong> to add the first one.</p>}
+              {categorySkills.length ? <div className="admin-skill-list">{categorySkills.map((skill) => <article key={skill.id} className="admin-skill-card"><span className="admin-skill-card__swatch" style={{ background: skill.color }} /><div className="admin-skill-card__copy"><strong>{skill.name}</strong><span>Order {skill.sort_order}{skill.featured ? ' · On homepage' : ''}</span></div><Button type="button" size="icon" variant="outline" onClick={() => startEdit(skill)} aria-label={`Edit ${skill.name}`}><Pencil size={15} /></Button><Button type="button" size="icon" variant="destructive" onClick={() => setDeleteSkillTarget(skill)} aria-label={`Delete ${skill.name}`}><Trash2 size={15} /></Button></article>)}</div> : <p className="admin-skill-category__empty">No skills in this category yet. Use <strong>Add skill</strong> to add the first one.</p>}
             </section>;
           })}
         </div>
       )}
+      <AlertDialog
+        open={deleteSkillTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteSkillTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete skill?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteSkillTarget
+                ? `"${deleteSkillTarget.name}" will be removed from the portfolio. This cannot be undone.`
+                : "This skill will be removed. This cannot be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteSkillTarget) void remove(deleteSkillTarget);
+                setDeleteSkillTarget(null);
+              }}
+            >
+              Delete skill
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

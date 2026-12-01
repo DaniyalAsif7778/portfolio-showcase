@@ -52,4 +52,20 @@ describe('AdminSkills', () => {
     expect(await screen.findByRole('region', { name: 'AI Tools skills' })).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'AI Tools skills' })).getByRole('button', { name: 'Add skill' })).toBeInTheDocument();
   });
+
+  it('uses the accessible confirmation dialog before deleting a skill', async () => {
+    setupQueries(
+      [{ id: 'skill-1', name: 'React', percentage: 80, color: 'hsl(174 72% 56%)', category: 'Frontend', featured: true, sort_order: 10 }],
+    );
+    render(<AdminSkills />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete React' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/React.*removed from the portfolio/i);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete skill' }));
+    await waitFor(() => expect(adminCall).toHaveBeenCalledWith({
+      action: 'skill_delete',
+      id: 'skill-1',
+    }));
+  });
 });

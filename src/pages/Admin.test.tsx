@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Admin from './Admin';
 
@@ -62,6 +62,31 @@ describe('Admin page', () => {
     expect(screen.getByPlaceholderText('YouTube, Cloudinary, or direct MP4/WebM link')).toBeInTheDocument();
   });
 
+  it('switches between the project editor and preview without losing edits', async () => {
+    adminLogin.mockImplementation(async () => { hasAdminSession.mockResolvedValue(true); });
+    render(<Admin />);
+    await screen.findByText('Sign in to manage the content shown on your public portfolio.');
+    fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'correct-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: /add your first project/i }));
+    const titleInput = screen.getByPlaceholderText('My Awesome Project');
+    fireEvent.change(titleInput, { target: { value: 'Editor preview test' } });
+
+    expect(screen.getByRole('button', { name: 'Edit content' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Live preview' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Live preview' }));
+
+    expect(screen.getByRole('button', { name: 'Live preview' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(document.getElementById('project-preview-panel')!).getByRole('heading', { name: 'Editor preview test', level: 2 })).toBeInTheDocument();
+    expect(document.getElementById('project-editor-panel')).toHaveAttribute('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit content' }));
+    expect(screen.getByPlaceholderText('My Awesome Project')).toHaveValue('Editor preview test');
+    expect(document.getElementById('project-preview-panel')).toHaveAttribute('hidden');
+  });
+
   it('sends custom timeline headings with project content for database persistence', async () => {
     adminLogin.mockImplementation(async () => { hasAdminSession.mockResolvedValue(true); });
     render(<Admin />);
@@ -94,6 +119,21 @@ describe('Admin page', () => {
         }),
       }),
     })));
+  });
+
+  it('normalizes project slugs while editing', async () => {
+    adminLogin.mockImplementation(async () => { hasAdminSession.mockResolvedValue(true); });
+    render(<Admin />);
+    await screen.findByText('Sign in to manage the content shown on your public portfolio.');
+    fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: 'correct-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: /add your first project/i }));
+    const slugInput = screen.getByPlaceholderText('my-awesome-project');
+    fireEvent.change(slugInput, { target: { value: 'My / New  Project!' } });
+
+    expect(slugInput).toHaveValue('my-new-project');
   });
 
   it('provides collapsible section menu navigation after authentication', async () => {
