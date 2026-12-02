@@ -126,7 +126,6 @@
 .dark .admin-content input::placeholder, .dark .admin-content textarea::placeholder { color: #91a7a3; }
 .dark .admin-content input:focus, .dark .admin-content textarea:focus, .dark .admin-content select:focus { border-color: #67c5ba; }
 .dark .admin-content .bg-white { background-color: #172c2e; }
-.dark .admin-content .text-gray-700, .dark .admin-content .text-gray-800, .dark .admin-content .text-slate-700, .dark .admin-content .text-slate-800 { color: #d8e5df; }
 .dark .admin-login-page { background: radial-gradient(circle at 50% 10%, #173b39 0, transparent 38%), #0b1719; }
 .dark .admin-login-card { border-color: #2d4546; background: #122325; color: #eaf2ee; }
 .dark .admin-login-theme { border-color: #314648; background: #152729; color: #e3eeea; }
