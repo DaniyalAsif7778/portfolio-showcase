@@ -65,6 +65,16 @@ The resume PDF is served from `public/Daniyal_Asif_CV.pdf`. Set `VITE_SITE_URL` 
 
 ## Search engine setup
 
+### Agent resource discovery
+
+The site publishes an Agentic Resource Discovery manifest at
+`/.well-known/ard.json` and links to it with `rel="ard"`. The manifest lists
+public resources that are actually available on the site, including the
+portfolio, professional profiles, `llms.txt`, resume PDF, and public source
+repository. Keep those entries and their representative queries aligned with
+the current published resources; do not list private projects or claim the
+portfolio exposes an agent, API, or executable tool.
+
 Client-side page titles, descriptions, canonical links, social sharing tags, and route-specific structured data are managed by `src/components/SEO.tsx`. The production build also writes useful initial HTML for the homepage, profiles, contact, privacy, terms, and each public project page. The homepage shell contains the profile introduction, category-grouped skills, and selected project descriptions; project pages contain a heading, description, technologies, screenshot and links. The build uses current public Supabase content when available and falls back to committed copy.
 
 The default Open Graph and Twitter preview uses `public/portfolio-og.png`, a 1200 × 630 desktop capture of the portfolio. Project detail routes use their project image when available. The relevant keyword plan and its 20-phrase, two-device tracking scope are documented in `SEO_KEYWORD_PLAN.md`; phrases should appear only where they truthfully describe visible content.

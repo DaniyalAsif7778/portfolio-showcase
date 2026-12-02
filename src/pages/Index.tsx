@@ -143,29 +143,93 @@ const Index = () => {
     gsap.registerPlugin(CustomEase, ScrollTrigger);
     CustomEase.create("editorial", easing);
     const context = gsap.context(() => {
-      const targets = gsap.utils.toArray<HTMLElement>(".home-reveal");
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.set(targets, { opacity: 1, y: 0, clearProps: "visibility" });
+        gsap.set(".hero-reveal, .home-reveal", {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          clearProps: "visibility",
+        });
         return;
       }
-      targets.forEach((element, index) => {
+
+      const portrait = document.querySelector<HTMLElement>(".hero-art");
+      const heroTitle = document.querySelector<HTMLElement>(".hero-title");
+      const heroLede = document.querySelector<HTMLElement>(".hero-lede");
+      const heroActions = document.querySelector<HTMLElement>(".hero-actions");
+
+      if (portrait) {
         gsap.fromTo(
-          element,
-          { autoAlpha: 0, y: 25 },
+          portrait,
+          { autoAlpha: 0, y: 36, scale: 0.94 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 1.1,
+            delay: 0.05,
+            ease: "editorial",
+          },
+        );
+      }
+      if (heroTitle) {
+        gsap.fromTo(
+          heroTitle,
+          { autoAlpha: 0, y: 34 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.95,
+            delay: 0.18,
+            ease: "editorial",
+          },
+        );
+      }
+      if (heroLede) {
+        gsap.fromTo(
+          heroLede,
+          { autoAlpha: 0, y: 24 },
           {
             autoAlpha: 1,
             y: 0,
             duration: 0.85,
+            delay: 0.34,
             ease: "editorial",
-            delay: element.classList.contains("hero-reveal")
-              ? 0.1 + index * 0.05
-              : (index % 3) * 0.07,
+          },
+        );
+      }
+      if (heroActions) {
+        gsap.fromTo(
+          heroActions,
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.75,
+            delay: 0.48,
+            ease: "editorial",
+          },
+        );
+      }
+
+      const targets = gsap.utils
+        .toArray<HTMLElement>(".home-reveal")
+        .filter((element) => !element.classList.contains("hero-reveal"));
+      targets.forEach((element) => {
+        gsap.fromTo(
+          element,
+          { autoAlpha: 0, y: 34, scale: 0.985 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.95,
+            ease: "editorial",
             scrollTrigger: {
               trigger: element,
-              start: element.classList.contains("hero-reveal")
-                ? "top 95%"
-                : "top 88%",
-              once: true,
+              start: "top 88%",
+              end: "bottom 20%",
+              toggleActions: "play reverse play reverse",
             },
           },
         );
@@ -229,7 +293,8 @@ const Index = () => {
               scrollTrigger: {
                 trigger: element,
                 start: "top 85%",
-                once: true,
+                end: "bottom 18%",
+                toggleActions: "play reverse play reverse",
               },
               delay: index * 0.05,
             });
@@ -249,7 +314,8 @@ const Index = () => {
             scrollTrigger: {
               trigger: element,
               start: "top 85%",
-              once: true,
+              end: "bottom 18%",
+              toggleActions: "play reverse play reverse",
             },
             delay: index * 0.03,
           },
@@ -343,6 +409,49 @@ const Index = () => {
     };
   }, [projects.length]);
 
+  useEffect(() => {
+    if (!projectDeckPinned || projects.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const slide = document.querySelector<HTMLElement>(
+      `.project-slide-${activeProject}`,
+    );
+    if (!slide) return;
+
+    const art = slide.querySelector<HTMLElement>(".project-slide-art");
+    const copy = slide.querySelector<HTMLElement>(".project-slide-copy");
+    const context = gsap.context(() => {
+      if (art) {
+        gsap.fromTo(
+          art,
+          { autoAlpha: 0.72, y: 18, scale: 0.985 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.55,
+            ease: "editorial",
+          },
+        );
+      }
+      if (copy) {
+        gsap.fromTo(
+          copy,
+          { autoAlpha: 0, y: 22 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.65,
+            delay: 0.08,
+            ease: "editorial",
+          },
+        );
+      }
+    }, slide);
+
+    return () => context.revert();
+  }, [activeProject, projectDeckPinned, projects.length]);
+
   return (
     <div ref={pageRef} className="min-h-screen bg-background">
       <SEO
@@ -389,6 +498,15 @@ const Index = () => {
                 alt={`Portrait of ${settings.name}, ${settings.badge}`}
                 width="800"
                 height="800"
+                decoding="async"
+                {...(!settings.profile_image
+                  ? {
+                      fetchpriority: "high",
+                      srcSet:
+                        "/daniyal-profile-320.webp 320w, /daniyal-profile-640.webp 640w, /daniyal-profile.webp 800w",
+                      sizes: "(max-width: 860px) 270px, 520px",
+                    }
+                  : {})}
               />
             </div>
           </div>
@@ -504,7 +622,8 @@ const Index = () => {
                               ""
                             }
                             alt={`${project.title} interface preview`}
-                            loading={index === 0 ? "eager" : "lazy"}
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <div

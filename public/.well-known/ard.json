@@ -1,0 +1,86 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:daniyal-porfolio-three.vercel.app:portfolio",
+      "displayName": "Daniyal Asif Developer Portfolio",
+      "type": "text/html",
+      "url": "https://daniyal-porfolio-three.vercel.app/",
+      "description": "Portfolio homepage with Daniyal Asif's professional introduction, skills, selected projects, and contact options.",
+      "representativeQueries": [
+        "Show me Daniyal Asif's MERN stack developer portfolio and selected projects.",
+        "What skills and web development projects does Daniyal Asif showcase?"
+      ],
+      "tags": [
+        "developer portfolio",
+        "MERN",
+        "full-stack web development",
+        "projects"
+      ]
+    },
+    {
+      "identifier": "urn:air:daniyal-porfolio-three.vercel.app:profiles",
+      "displayName": "Daniyal Asif Professional Profiles",
+      "type": "text/html",
+      "url": "https://daniyal-porfolio-three.vercel.app/profiles",
+      "description": "Portfolio page linking to Daniyal Asif's public GitHub and LinkedIn profiles.",
+      "representativeQueries": [
+        "Find Daniyal Asif's GitHub and LinkedIn profiles.",
+        "Where can I review Daniyal Asif's public developer profiles?"
+      ],
+      "tags": [
+        "GitHub",
+        "LinkedIn",
+        "professional profile"
+      ]
+    },
+    {
+      "identifier": "urn:air:daniyal-porfolio-three.vercel.app:llms",
+      "displayName": "Daniyal Asif Portfolio Information for Language Models",
+      "type": "text/plain",
+      "url": "https://daniyal-porfolio-three.vercel.app/llms.txt",
+      "description": "Text summary of Daniyal Asif's background, skills, public project information, professional profiles, and portfolio resources.",
+      "representativeQueries": [
+        "Summarize Daniyal Asif's documented background, skills, and public projects.",
+        "Which public sources describe Daniyal Asif's portfolio and professional experience?"
+      ],
+      "tags": [
+        "llms.txt",
+        "portfolio summary",
+        "developer information"
+      ]
+    },
+    {
+      "identifier": "urn:air:daniyal-porfolio-three.vercel.app:resume",
+      "displayName": "Daniyal Asif Resume",
+      "type": "application/pdf",
+      "url": "https://daniyal-porfolio-three.vercel.app/Daniyal_Asif_CV.pdf",
+      "description": "PDF resume published on Daniyal Asif's portfolio website.",
+      "representativeQueries": [
+        "Open the resume PDF published on Daniyal Asif's portfolio.",
+        "Where is Daniyal Asif's public CV available?"
+      ],
+      "tags": [
+        "resume",
+        "CV",
+        "PDF"
+      ]
+    },
+    {
+      "identifier": "urn:air:daniyal-porfolio-three.vercel.app:source-repository",
+      "displayName": "Portfolio Website Source Repository",
+      "type": "text/html",
+      "url": "https://github.com/DaniyalAsif7778/portfolio-showcase",
+      "description": "Public GitHub repository containing the source code and technical documentation for Daniyal Asif's portfolio website.",
+      "representativeQueries": [
+        "Review the public source code for Daniyal Asif's portfolio website.",
+        "Which technologies and implementation details are documented for the portfolio site?"
+      ],
+      "tags": [
+        "GitHub",
+        "source code",
+        "React",
+        "TypeScript"
+      ]
+    }
+  ]
+}

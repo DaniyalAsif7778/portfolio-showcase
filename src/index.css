@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -95,8 +93,6 @@ a, button {
   transition-duration: 0.6s;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
-main { animation: page-entry 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes page-entry { from { opacity: 0; } to { opacity: 1; } }
 .seo-static-page { box-sizing: border-box; width: min(100%, 80rem); min-height: 100vh; margin: 0 auto; padding: clamp(6rem, 12vh, 9rem) clamp(1.25rem, 5vw, 4rem) 5rem; color: hsl(var(--foreground)); background: hsl(var(--background)); }
 .seo-static-brand { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin-bottom: clamp(2.5rem, 7vh, 5rem); color: hsl(var(--foreground)); font-family: 'Manrope', sans-serif; font-size: .9rem; font-weight: 800; text-decoration: none; }
 .seo-static-brand span { color: hsl(var(--muted-foreground)); font-weight: 500; }
