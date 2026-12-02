@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FeedbackWidget from "./FeedbackWidget";
@@ -28,6 +28,10 @@ describe("FeedbackWidget", () => {
   });
 
   it("sends feedback with the current page and optional reply address", async () => {
+    let resolveSend!: (response: { status: number }) => void;
+    send.mockImplementation(() => new Promise((resolve) => {
+      resolveSend = resolve;
+    }));
     setAnalyticsConsent("granted");
     render(
       <MemoryRouter initialEntries={["/projects/pulse-analytics"]}>
@@ -45,6 +49,18 @@ describe("FeedbackWidget", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
 
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(
+      (window.dataLayer || []).filter(
+        (item) =>
+          typeof item === "object" &&
+          item !== null &&
+          (item as { event_name?: string }).event_name ===
+            "feedback_submit_success",
+      ),
+    ).toHaveLength(0);
+    await act(async () => {
+      resolveSend({ status: 200 });
+    });
     expect(send).toHaveBeenCalledWith(
       "service_4pjt1o8",
       "template_j070jzr",

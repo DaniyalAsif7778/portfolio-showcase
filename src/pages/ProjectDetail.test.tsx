@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProjectDetail from './ProjectDetail';
+import {
+  initializeAnalytics,
+  setAnalyticsConsent,
+} from '@/lib/analytics/analytics';
 
 const { single, on } = vi.hoisted(() => ({ single: vi.fn(), on: vi.fn() }));
 
@@ -30,6 +34,16 @@ describe('ProjectDetail', () => {
   beforeEach(() => {
     single.mockReset();
     on.mockImplementation(function (this: unknown) { return this; });
+    window.localStorage.clear();
+    window.dataLayer = undefined;
+    window.gtag = undefined;
+    window.clarity = undefined;
+    document
+      .querySelectorAll(
+        'script[data-portfolio-gtm="true"], script[data-portfolio-clarity="true"]',
+      )
+      .forEach((script) => script.remove());
+    initializeAnalytics();
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
       matches: query === '(min-width: 1024px)',
       media: query,
@@ -48,8 +62,58 @@ describe('ProjectDetail', () => {
     expect(await screen.findByRole('heading', { name: 'Demo project' })).toBeInTheDocument();
   });
 
+  it('records a project view after consent and only once', async () => {
+    single.mockResolvedValue({
+      data: {
+        id: '1',
+        slug: 'demo',
+        title: 'Demo project',
+        description: 'A demo',
+        tech_stack: [],
+        images: [],
+      },
+      error: null,
+    });
+    renderDetail();
+    await screen.findByRole('heading', { name: 'Demo project' });
+    expect(
+      (window.dataLayer || []).filter(
+        (item) =>
+          typeof item === 'object' &&
+          item !== null &&
+          (item as { event_name?: string }).event_name ===
+            'project_detail_view',
+      ),
+    ).toHaveLength(0);
+
+    act(() => setAnalyticsConsent('granted'));
+    await waitFor(() => {
+      expect(
+        (window.dataLayer || []).filter(
+          (item) =>
+            typeof item === 'object' &&
+            item !== null &&
+            (item as { event_name?: string }).event_name ===
+              'project_detail_view',
+        ),
+      ).toHaveLength(1);
+    });
+
+    act(() => setAnalyticsConsent('granted'));
+    expect(
+      (window.dataLayer || []).filter(
+        (item) =>
+          typeof item === 'object' &&
+          item !== null &&
+          (item as { event_name?: string }).event_name ===
+            'project_detail_view',
+      ),
+    ).toHaveLength(1);
+  });
+
   it('reveals the video and pictures from the hero layer', async () => {
     single.mockResolvedValue({ data: { id: '1', slug: 'demo', title: 'Demo project', description: 'A demo', tech_stack: [], video_url: 'https://cdn.example.com/demo.mp4', images: ['/demo-1.png', '/demo-2.png'], detail_content: { labels: { unmute_video: 'Unmute video', mute_video: 'Mute video', media_controls: 'Project media', previous_media: 'Previous project image or video', next_media: 'Next project image or video', back_home: 'Back to home' } } }, error: null });
+    setAnalyticsConsent('granted');
     const { container } = renderDetail();
 
     await screen.findByRole('heading', { name: 'Demo project' });
@@ -74,6 +138,16 @@ describe('ProjectDetail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open full-size Demo project image 1' }));
     expect(await screen.findByText('Demo project image 1 of 2')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(await screen.findByText('Demo project image 2 of 2')).toBeInTheDocument();
+    expect(window.dataLayer).toContainEqual(
+      expect.objectContaining({
+        event: 'portfolio_analytics_event',
+        event_name: 'project_media_interaction',
+        project_slug: 'demo',
+        media_action: 'gallery_next',
+      }),
+    );
   });
 
   it('lets desktop visitors close a revealed photo and restore the hero cover', async () => {

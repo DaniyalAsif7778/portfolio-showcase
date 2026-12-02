@@ -42,29 +42,33 @@ function isExcludedRoute(pathname: string) {
 function AnalyticsConsentBanner({
   visible,
   minimized,
+  hiddenByScroll,
   onMinimizedChange,
 }: {
   visible: boolean;
   minimized: boolean;
+  hiddenByScroll: boolean;
   onMinimizedChange: (minimized: boolean) => void;
 }) {
   if (!visible || isExcludedRoute(window.location.pathname)) return null;
 
   const className =
-    "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-[100] w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-border bg-background text-foreground shadow-[0_16px_48px_-24px_rgba(12,27,29,0.65)] md:bottom-4";
+    `fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-[100] w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-border bg-background text-foreground shadow-[0_16px_48px_-24px_rgba(12,27,29,0.65)] transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:transition-none md:bottom-4${hiddenByScroll ? " pointer-events-none invisible translate-y-3 opacity-0" : ""}`;
 
   if (minimized) {
     return (
       <aside
         className={`${className} px-4 py-2.5`}
         aria-labelledby="analytics-consent-title"
+        aria-hidden={hiddenByScroll}
+        data-analytics-consent-banner
       >
         <div className="flex items-center justify-between gap-3">
           <h2
             id="analytics-consent-title"
             className="text-sm font-semibold normal-case tracking-normal"
           >
-            Optional analytics
+            Analytics
           </h2>
           <button
             type="button"
@@ -85,13 +89,15 @@ function AnalyticsConsentBanner({
       className={`${className} p-4 md:p-5`}
       aria-labelledby="analytics-consent-title"
       aria-live="polite"
+      aria-hidden={hiddenByScroll}
+      data-analytics-consent-banner
     >
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2
           id="analytics-consent-title"
           className="text-base font-semibold normal-case tracking-normal"
         >
-          Optional analytics
+          Analytics
         </h2>
         <button
           type="button"
@@ -104,7 +110,7 @@ function AnalyticsConsentBanner({
         </button>
       </div>
       <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
-        Optional analytics help me understand which pages and projects visitors
+        Analytics help me understand which pages and projects visitors
         interact with. They stay off until you allow them. Your name, email,
         message, and attachments aren&apos;t included in analytics events.
         Reports may include approximate city and country; location never
@@ -120,7 +126,7 @@ function AnalyticsConsentBanner({
         <button
           type="button"
           className="min-h-11 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          aria-label="Allow optional analytics"
+          aria-label="Allow analytics"
           onClick={() => {
             setAnalyticsConsent("granted");
           }}
@@ -130,7 +136,7 @@ function AnalyticsConsentBanner({
         <button
           type="button"
           className="min-h-11 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          aria-label="Keep optional analytics off"
+          aria-label="Keep analytics off"
           onClick={() => {
             setAnalyticsConsent("denied");
           }}
@@ -149,6 +155,7 @@ const AnalyticsManager = () => {
     () => getAnalyticsConsent() === "unknown",
   );
   const [bannerMinimized, setBannerMinimized] = useState(false);
+  const [bannerHiddenByScroll, setBannerHiddenByScroll] = useState(false);
   const routeIdentity = useMemo(
     () => getRouteIdentity(pathname, search),
     [pathname, search],
@@ -165,10 +172,12 @@ const AnalyticsManager = () => {
       setBannerVisible((visible) =>
         nextConsent === "unknown" ? visible : false,
       );
+      setBannerHiddenByScroll(false);
       if (nextConsent !== "unknown") setBannerMinimized(false);
     };
     const openSettings = () => {
       setBannerMinimized(false);
+      setBannerHiddenByScroll(false);
       setBannerVisible(true);
     };
 
@@ -179,6 +188,74 @@ const AnalyticsManager = () => {
       window.removeEventListener(OPEN_ANALYTICS_SETTINGS_EVENT, openSettings);
     };
   }, []);
+
+  useEffect(() => {
+    if (!bannerVisible || isExcludedRoute(pathname)) {
+      setBannerHiddenByScroll(false);
+      return;
+    }
+
+    let previousY = window.scrollY;
+    let directionTravel = 0;
+    let direction = 0;
+    let frame = 0;
+
+    const updateBannerVisibility = () => {
+      frame = 0;
+      const currentY = window.scrollY;
+      const delta = currentY - previousY;
+      const nextDirection = Math.sign(delta);
+      previousY = currentY;
+
+      if (currentY <= 72) {
+        setBannerHiddenByScroll(false);
+        directionTravel = 0;
+        direction = 0;
+        return;
+      }
+      if (!nextDirection) return;
+
+      directionTravel =
+        nextDirection === direction
+          ? directionTravel + Math.abs(delta)
+          : Math.abs(delta);
+      direction = nextDirection;
+
+      const threshold = window.innerWidth >= 768 ? 30 : 18;
+      if (directionTravel < threshold) return;
+
+      const banner = document.querySelector<HTMLElement>(
+        "[data-analytics-consent-banner]",
+      );
+      if (banner?.contains(document.activeElement)) {
+        directionTravel = 0;
+        return;
+      }
+
+      setBannerHiddenByScroll(nextDirection > 0);
+      directionTravel = 0;
+    };
+
+    const onScroll = () => {
+      if (!frame) {
+        frame = window.requestAnimationFrame(updateBannerVisibility);
+      }
+    };
+    const onResize = () => {
+      previousY = window.scrollY;
+      directionTravel = 0;
+      direction = 0;
+      setBannerHiddenByScroll(false);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [bannerVisible, pathname]);
 
   useEffect(() => {
     if (!isAnalyticsConsentGranted() || isExcludedRoute(pathname)) return;
@@ -207,11 +284,11 @@ const AnalyticsManager = () => {
           ) {
             return;
           }
-          seenSections.add(section.id);
-          trackEvent("section_view", {
+          const sent = trackEvent("section_view", {
             section_id: section.id,
             section_name: SECTION_LABELS[section.id],
           });
+          if (sent) seenSections.add(section.id);
         });
       },
       { threshold: 0.4 },
@@ -257,8 +334,9 @@ const AnalyticsManager = () => {
       );
       thresholds.forEach((threshold) => {
         if (depth < threshold || reached.has(threshold)) return;
-        reached.add(threshold);
-        trackEvent("scroll_depth", { depth_percent: threshold });
+        if (trackEvent("scroll_depth", { depth_percent: threshold })) {
+          reached.add(threshold);
+        }
       });
     };
     const onScroll = () => {
@@ -382,6 +460,7 @@ const AnalyticsManager = () => {
       <AnalyticsConsentBanner
         visible={bannerVisible}
         minimized={bannerMinimized}
+        hiddenByScroll={bannerHiddenByScroll}
         onMinimizedChange={setBannerMinimized}
       />
     </>

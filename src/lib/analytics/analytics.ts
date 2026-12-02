@@ -106,26 +106,39 @@ function isAnalyticsExcluded() {
 }
 
 function ensureDataLayer() {
-  if (typeof window === "undefined") return;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag =
-    window.gtag ||
-    ((...arguments_: unknown[]) => {
-      window.dataLayer?.push(arguments_);
-    });
-  if (!dataLayerInitialized) {
-    window.gtag("consent", "default", EMPTY_CONSENT);
-    dataLayerInitialized = true;
+  if (typeof window === "undefined") return false;
+
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag =
+      window.gtag ||
+      function gtag() {
+        // Google’s gtag queue uses the original arguments object.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer?.push(arguments);
+      };
+    if (!dataLayerInitialized) {
+      window.gtag("consent", "default", EMPTY_CONSENT);
+      dataLayerInitialized = true;
+    }
+    return true;
+  } catch (error) {
+    console.error("Google consent initialization failed.", error);
+    return false;
   }
 }
 
 function updateGoogleConsent(granted: boolean) {
   if (typeof window === "undefined") return;
-  ensureDataLayer();
-  window.gtag?.("consent", "update", {
-    ...EMPTY_CONSENT,
-    analytics_storage: granted ? "granted" : "denied",
-  } satisfies ConsentSettings);
+  if (!ensureDataLayer()) return;
+  try {
+    window.gtag?.("consent", "update", {
+      ...EMPTY_CONSENT,
+      analytics_storage: granted ? "granted" : "denied",
+    } satisfies ConsentSettings);
+  } catch (error) {
+    console.error("Google consent update failed.", error);
+  }
 }
 
 function loadGoogleTagManager() {
@@ -137,17 +150,22 @@ function loadGoogleTagManager() {
     return;
   }
 
-  window.gtag?.("js", new Date());
-  window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  try {
+    if (!ensureDataLayer()) return;
+    window.gtag?.("js", new Date());
+    window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
 
-  const script = document.createElement("script");
-  script.async = true;
-  script.dataset.portfolioGtm = "true";
-  script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
-  script.addEventListener("error", () => {
-    console.error("Google Tag Manager failed to load.");
-  });
-  document.head.appendChild(script);
+    const script = document.createElement("script");
+    script.async = true;
+    script.dataset.portfolioGtm = "true";
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
+    script.addEventListener("error", () => {
+      console.error("Google Tag Manager failed to load.");
+    });
+    document.head.appendChild(script);
+  } catch (error) {
+    console.error("Google Tag Manager could not be initialized.", error);
+  }
 }
 
 function ensureClarityQueue() {
@@ -168,20 +186,40 @@ function loadClarity() {
     return;
   }
 
-  ensureClarityQueue();
-  window.clarity?.("set", "traffic_type", getTrafficType());
-  window.clarity?.("consent");
-  clarityEnabled = true;
+  try {
+    ensureClarityQueue();
+    window.clarity?.("consentv2", {
+      ad_Storage: "denied",
+      analytics_Storage: "granted",
+    });
+    window.clarity?.("set", "traffic_type", getTrafficType());
+    clarityEnabled = true;
 
-  if (document.querySelector('script[data-portfolio-clarity="true"]')) return;
-  const script = document.createElement("script");
-  script.async = true;
-  script.dataset.portfolioClarity = "true";
-  script.src = `https://www.clarity.ms/tag/${encodeURIComponent(CLARITY_PROJECT_ID)}`;
-  script.addEventListener("error", () => {
-    console.error("Microsoft Clarity failed to load.");
-  });
-  document.head.appendChild(script);
+    if (document.querySelector('script[data-portfolio-clarity="true"]')) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.dataset.portfolioClarity = "true";
+    script.src = `https://www.clarity.ms/tag/${encodeURIComponent(CLARITY_PROJECT_ID)}`;
+    script.addEventListener("error", () => {
+      console.error("Microsoft Clarity failed to load.");
+    });
+    document.head.appendChild(script);
+  } catch (error) {
+    console.error("Microsoft Clarity could not be initialized.", error);
+  }
+}
+
+function updateClarityConsent(granted: boolean) {
+  if (typeof window === "undefined" || !window.clarity) return;
+  try {
+    window.clarity("consentv2", {
+      ad_Storage: "denied",
+      analytics_Storage: granted ? "granted" : "denied",
+    });
+    clarityEnabled = granted;
+  } catch (error) {
+    console.error("Microsoft Clarity consent update failed.", error);
+  }
 }
 
 function updateStoredConsent(choice: Exclude<AnalyticsConsent, "unknown">) {
@@ -218,6 +256,11 @@ export function initializeAnalytics() {
     updateGoogleConsent(true);
     loadGoogleTagManager();
     loadClarity();
+  } else if (
+    consentChoice === "denied" &&
+    document.querySelector('script[data-portfolio-clarity="true"]')
+  ) {
+    updateClarityConsent(false);
   }
 }
 
@@ -233,9 +276,12 @@ export function setAnalyticsConsent(
   if (choice === "granted" && !isAnalyticsExcluded()) {
     loadGoogleTagManager();
     loadClarity();
-  } else if (choice === "denied" && clarityEnabled) {
-    window.clarity?.("consent", false);
-    clarityEnabled = false;
+  } else if (
+    choice === "denied" &&
+    (clarityEnabled ||
+      document.querySelector('script[data-portfolio-clarity="true"]'))
+  ) {
+    updateClarityConsent(false);
   }
 
   window.dispatchEvent(new Event(ANALYTICS_CONSENT_EVENT));
@@ -245,14 +291,24 @@ export function synchronizeAnalyticsRoute(pathname: string) {
   if (consentChoice !== "granted") return;
 
   if (isExcludedPath(pathname)) {
-    if (clarityEnabled) {
-      window.clarity?.("consent", false);
-      clarityEnabled = false;
+    if (
+      clarityEnabled ||
+      document.querySelector('script[data-portfolio-clarity="true"]')
+    ) {
+      updateClarityConsent(false);
     }
     return;
   }
 
-  if (isAnalyticsExcluded()) return;
+  if (isAnalyticsExcluded()) {
+    if (
+      clarityEnabled ||
+      document.querySelector('script[data-portfolio-clarity="true"]')
+    ) {
+      updateClarityConsent(false);
+    }
+    return;
+  }
   loadGoogleTagManager();
   loadClarity();
 }
@@ -265,13 +321,13 @@ function getSafePageTitle() {
 export function trackEvent<T extends AnalyticsEventName>(
   eventName: T,
   parameters: AnalyticsEventParameters[T],
-) {
+): boolean {
   if (
     typeof window === "undefined" ||
     !isAnalyticsConsentGranted() ||
     isAnalyticsExcluded()
   ) {
-    return;
+    return false;
   }
 
   const parameterRecord = parameters as Record<string, unknown>;
@@ -313,28 +369,49 @@ export function trackEvent<T extends AnalyticsEventName>(
     ...safeParameters,
   };
 
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(event);
+  try {
+    if (!ensureDataLayer()) return false;
+    window.dataLayer.push(event);
+    window.gtag?.("event", eventName, {
+      traffic_type: event.traffic_type,
+      page_path: event.page_path,
+      page_title: event.page_title,
+      ...safeParameters,
+    });
+    return true;
+  } catch (error) {
+    console.error("Analytics event could not be queued.", error);
+    return false;
+  }
 }
 
 export function trackPageView(pathname: string, search: string) {
   const identity = getRouteIdentity(pathname, search);
-  if (identity === lastTrackedRouteIdentity || isAnalyticsExcluded()) return;
+  if (
+    identity === lastTrackedRouteIdentity ||
+    !isAnalyticsConsentGranted() ||
+    isAnalyticsExcluded()
+  ) {
+    return false;
+  }
 
   const pagePath = getSanitizedPagePath(pathname, search);
   const pageLocation = sanitizePageLocation(window.location.href);
-  if (!pageLocation) return;
+  if (!pageLocation) return false;
 
-  lastTrackedRouteIdentity = identity;
-  trackEvent("page_view", {
+  const sent = trackEvent("page_view", {
     page_location: pageLocation,
     page_path: pagePath,
     page_title: getSafePageTitle(),
     page_referrer:
       lastTrackedPageLocation || sanitizeReferrer(document.referrer),
   });
+  if (!sent) return false;
+
+  lastTrackedRouteIdentity = identity;
   lastTrackedPageLocation = pageLocation;
 
   if (pathname === "/profiles") trackEvent("profile_page_view", {});
   if (pathname === "/contact") trackEvent("contact_form_view", {});
+  return true;
 }

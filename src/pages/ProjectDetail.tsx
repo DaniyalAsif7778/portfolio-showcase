@@ -11,7 +11,11 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { trackEvent } from "@/lib/analytics/analytics";
+import { ANALYTICS_CONSENT_EVENT } from "@/lib/analytics/analytics.config";
+import {
+  getAnalyticsConsent,
+  trackEvent,
+} from "@/lib/analytics/analytics";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProjectVideoScrub from "@/components/ProjectVideoScrub";
 import Navbar from "@/components/Navbar";
@@ -84,6 +88,7 @@ const ProjectDetail = ({
   const [selectedPhase, setSelectedPhase] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [analyticsConsent, setAnalyticsConsent] = useState(getAnalyticsConsent);
   const trackedProjectViewRef = useRef("");
   const imageCount = project?.images?.length ?? 0;
   const hasVideo = Boolean(project?.video_url);
@@ -106,6 +111,13 @@ const ProjectDetail = ({
     viewport.addEventListener("change", updateViewport);
     return () => viewport.removeEventListener("change", updateViewport);
   }, [previewMode]);
+
+  useEffect(() => {
+    const updateConsent = () => setAnalyticsConsent(getAnalyticsConsent());
+    window.addEventListener(ANALYTICS_CONSENT_EVENT, updateConsent);
+    return () =>
+      window.removeEventListener(ANALYTICS_CONSENT_EVENT, updateConsent);
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -136,13 +148,22 @@ const ProjectDetail = ({
       const direction =
         event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
       if (!direction) return;
+      if (!previewMode && project) {
+        trackEvent("project_media_interaction", {
+          project_name: project.title,
+          project_slug: project.slug,
+          media_type: "image",
+          media_action:
+            direction < 0 ? "gallery_previous" : "gallery_next",
+        });
+      }
       setSelectedImage(
         (current) => (current + direction + imageCount) % imageCount,
       );
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [galleryOpen, imageCount]);
+  }, [galleryOpen, imageCount, previewMode, project]);
 
   useEffect(() => {
     let active = true;
@@ -256,15 +277,23 @@ const ProjectDetail = ({
   }, [project?.detail_content?.timeline]);
 
   useEffect(() => {
-    if (previewMode || loading || loadError || !project) return;
+    if (
+      previewMode ||
+      analyticsConsent !== "granted" ||
+      loading ||
+      loadError ||
+      !project
+    ) {
+      return;
+    }
     const identity = `${slug || project.slug}:${project.slug}`;
     if (trackedProjectViewRef.current === identity) return;
-    trackedProjectViewRef.current = identity;
-    trackEvent("project_detail_view", {
+    const sent = trackEvent("project_detail_view", {
       project_name: project.title,
       project_slug: project.slug,
     });
-  }, [loading, loadError, previewMode, project, slug]);
+    if (sent) trackedProjectViewRef.current = identity;
+  }, [analyticsConsent, loading, loadError, previewMode, project, slug]);
 
   if (loading)
     return (

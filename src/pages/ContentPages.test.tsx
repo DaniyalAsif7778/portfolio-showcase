@@ -35,9 +35,11 @@ describe('content pages', () => {
   it('renders legal pages and marks an unknown route with a path back home', () => {
     const { unmount } = render(<Privacy />);
     expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/optional/i);
     unmount();
     const { unmount: unmountTerms } = render(<Terms />);
     expect(screen.getByRole('heading', { name: 'Terms and Conditions' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/optional/i);
     unmountTerms();
 
     render(<MemoryRouter initialEntries={['/missing-route']}><NotFound /></MemoryRouter>);

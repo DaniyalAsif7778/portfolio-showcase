@@ -56,6 +56,82 @@ describe("analytics consent and event handling", () => {
     expect(getPortfolioEvents()).toHaveLength(1);
   });
 
+  it("uses Clarity consentv2 for consent grants and later revocations", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+
+    analytics.setAnalyticsConsent("denied");
+    expect(document.querySelector('[data-portfolio-clarity="true"]')).toBeNull();
+
+    analytics.setAnalyticsConsent("granted");
+    expect(window.clarity?.q).toContainEqual([
+      "consentv2",
+      { ad_Storage: "denied", analytics_Storage: "granted" },
+    ]);
+
+    analytics.setAnalyticsConsent("denied");
+    expect(window.clarity?.q).toContainEqual([
+      "consentv2",
+      { ad_Storage: "denied", analytics_Storage: "denied" },
+    ]);
+    expect(window.clarity?.q?.some(([command]) => command === "consent")).toBe(
+      false,
+    );
+  });
+
+  it("does not mark a page view as tracked until an event can be sent", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+
+    expect(analytics.trackPageView("/contact", "")).toBe(false);
+    expect(getPortfolioEvents()).toHaveLength(0);
+
+    analytics.setAnalyticsConsent("granted");
+    expect(analytics.trackPageView("/contact", "")).toBe(true);
+    expect(analytics.trackPageView("/contact", "")).toBe(false);
+    expect(getPortfolioEvents()).toContainEqual(
+      expect.objectContaining({ event_name: "page_view" }),
+    );
+    expect(
+      getPortfolioEvents().filter((event) => event.event_name === "page_view"),
+    ).toHaveLength(1);
+  });
+
+  it("forwards the real event name and sanitized parameters through the GTM data layer", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+    analytics.setAnalyticsConsent("granted");
+
+    analytics.trackEvent("project_detail_view", {
+      project_name: "Demo project",
+      project_slug: "demo",
+      project_category: "Portfolio",
+    });
+
+    expect(window.dataLayer).toContainEqual(
+      expect.objectContaining({
+        event: "portfolio_analytics_event",
+        event_name: "project_detail_view",
+        project_slug: "demo",
+      }),
+    );
+    const eventCommand = (window.dataLayer || []).find((item) => {
+      if (typeof item !== "object" || item === null) return false;
+      return Array.from(item as ArrayLike<unknown>)[0] === "event";
+    });
+    expect(Array.from(eventCommand as ArrayLike<unknown>)).toEqual([
+      "event",
+      "project_detail_view",
+      expect.objectContaining({
+        project_name: "Demo project",
+        project_slug: "demo",
+        project_category: "Portfolio",
+        traffic_type: "external",
+        page_path: "/",
+      }),
+    ]);
+  });
+
   it("respects rejected consent and labels internal traffic without excluding it", async () => {
     const analytics = await loadAnalytics();
     analytics.initializeAnalytics();
@@ -75,6 +151,51 @@ describe("analytics consent and event handling", () => {
       event_name: "section_view",
       traffic_type: "internal",
     });
+  });
+
+  it("does not let a broken data layer interrupt the caller", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+    analytics.setAnalyticsConsent("granted");
+
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(window.dataLayer!, "push").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    expect(() =>
+      analytics.trackEvent("contact_form_success", {}),
+    ).not.toThrow();
+    expect(analytics.trackEvent("contact_form_success", {})).toBe(false);
+    expect(logError).toHaveBeenCalledWith(
+      "Analytics event could not be queued.",
+      expect.any(Error),
+    );
+  });
+
+  it("blocks events for admin routes and preview content", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+    analytics.setAnalyticsConsent("granted");
+
+    window.history.replaceState({}, "", "/admin-panel");
+    expect(analytics.trackEvent("contact_form_success", {})).toBe(false);
+    analytics.synchronizeAnalyticsRoute("/admin-panel");
+    expect(window.clarity?.q).toContainEqual([
+      "consentv2",
+      { ad_Storage: "denied", analytics_Storage: "denied" },
+    ]);
+
+    window.history.replaceState({}, "", "/");
+    const preview = document.createElement("main");
+    preview.dataset.analyticsExclude = "true";
+    document.body.appendChild(preview);
+    expect(analytics.trackEvent("project_detail_view", {
+      project_name: "Demo",
+      project_slug: "demo",
+    })).toBe(false);
+    preview.remove();
+    expect(getPortfolioEvents()).toHaveLength(0);
   });
 
   it("sends one sanitized page view for a meaningful route", async () => {

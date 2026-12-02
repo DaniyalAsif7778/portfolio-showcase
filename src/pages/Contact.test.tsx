@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Contact from './Contact';
 import {
@@ -28,7 +28,10 @@ describe('Contact page', () => {
   });
 
   it('submits contact details and reports success', async () => {
-    send.mockResolvedValue({ status: 200 });
+    let resolveSend!: (response: { status: number }) => void;
+    send.mockImplementation(() => new Promise((resolve) => {
+      resolveSend = resolve;
+    }));
     setAnalyticsConsent('granted');
     render(<Contact />);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
@@ -39,6 +42,19 @@ describe('Contact page', () => {
       await Promise.resolve();
     });
 
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(
+      (window.dataLayer || []).filter(
+        (item) =>
+          typeof item === 'object' &&
+          item !== null &&
+          (item as { event_name?: string }).event_name === 'contact_form_success',
+      ),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      resolveSend({ status: 200 });
+    });
     expect(await screen.findByText('Message sent successfully!')).toBeInTheDocument();
     expect(send).toHaveBeenCalledWith('service_4pjt1o8', 'template_j070jzr', expect.objectContaining({ from_name: 'Ada', from_email: 'ada@example.com', message: 'Hello', to_name: 'Daniyal Asif' }), 'd7-qXzSLUnT7xVTbY');
     const analyticsEvents = (window.dataLayer || []).filter(

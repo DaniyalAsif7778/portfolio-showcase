@@ -35,7 +35,7 @@ describe("AnalyticsManager consent controls", () => {
 
     const consentNotice = screen.getByRole("complementary");
     expect(consentNotice).toHaveTextContent(
-      "Optional analytics help me understand which pages and projects visitors interact with.",
+      "Analytics help me understand which pages and projects visitors interact with.",
     );
     expect(consentNotice).toHaveTextContent(
       "Your name, email, message, and attachments aren't included in analytics events.",
@@ -51,7 +51,7 @@ describe("AnalyticsManager consent controls", () => {
       document.querySelector('script[data-portfolio-gtm="true"]'),
     ).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: "Allow optional analytics" }),
+      screen.getByRole("button", { name: "Allow analytics" }),
     );
     expect(
       document.querySelector('script[data-portfolio-gtm="true"]'),
@@ -61,7 +61,7 @@ describe("AnalyticsManager consent controls", () => {
       window.dispatchEvent(new Event(OPEN_ANALYTICS_SETTINGS_EVENT));
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Keep optional analytics off" }),
+      screen.getByRole("button", { name: "Keep analytics off" }),
     );
     expect(window.localStorage.getItem("portfolio_analytics_consent")).toBe(
       "denied",
@@ -89,8 +89,47 @@ describe("AnalyticsManager consent controls", () => {
       screen.getByRole("button", { name: "Minimize notice" }),
     ).toHaveAttribute("aria-expanded", "true");
     expect(
-      screen.getByRole("button", { name: "Allow optional analytics" }),
+      screen.getByRole("button", { name: "Allow analytics" }),
     ).toBeInTheDocument();
+  });
+
+  it("hides the notice while scrolling down and reveals it when scrolling up", () => {
+    let scrollY = 100;
+    Object.defineProperty(window, "scrollY", {
+      configurable: true,
+      get: () => scrollY,
+    });
+    let frameCallback: FrameRequestCallback | undefined;
+    const requestAnimationFrame = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback) => {
+        frameCallback = callback;
+        return 1;
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AnalyticsManager />
+      </MemoryRouter>,
+    );
+
+    const notice = document.querySelector("[data-analytics-consent-banner]");
+    expect(notice).toHaveAttribute("aria-hidden", "false");
+
+    act(() => {
+      scrollY = 140;
+      fireEvent.scroll(window);
+      frameCallback?.(0);
+    });
+    expect(notice).toHaveAttribute("aria-hidden", "true");
+
+    act(() => {
+      scrollY = 100;
+      fireEvent.scroll(window);
+      frameCallback?.(0);
+    });
+    expect(notice).toHaveAttribute("aria-hidden", "false");
+    requestAnimationFrame.mockRestore();
   });
 
   it("does not load analytics on the admin route", () => {
