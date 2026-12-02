@@ -3,6 +3,7 @@ import { AlertCircle, Check, LoaderCircle, MessageSquareText, Send, X } from "lu
 import { useLocation } from "react-router-dom";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 import { sendPortfolioEmail } from "@/lib/portfolioEmail";
+import { trackEvent } from "@/lib/analytics/analytics";
 
 const COOLDOWN_KEY = "portfolio-feedback-last-sent";
 const COOLDOWN_MS = 60_000;
@@ -20,6 +21,7 @@ const FeedbackWidget = () => {
   const [statusMessage, setStatusMessage] = useState("");
   const [footerVisible, setFooterVisible] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const formStartedRef = useRef(false);
 
   useEffect(() => {
     const footer = document.querySelector(".site-footer");
@@ -66,6 +68,7 @@ const FeedbackWidget = () => {
     try {
       const lastSentAt = Number(window.localStorage.getItem(COOLDOWN_KEY) || 0);
       if (lastSentAt && Date.now() - lastSentAt < COOLDOWN_MS) {
+        trackEvent("feedback_rate_limited", {});
         setStatus("error");
         setStatusMessage("Please wait a minute before sending more feedback.");
         return;
@@ -76,6 +79,7 @@ const FeedbackWidget = () => {
 
     setStatus("sending");
     setStatusMessage("");
+    trackEvent("feedback_submit_attempt", {});
     const pageTitle = document.title || "Portfolio";
     try {
       await sendPortfolioEmail({
@@ -86,6 +90,7 @@ const FeedbackWidget = () => {
         subject: `Website feedback — ${pageTitle}`,
         message: `${message.trim()}\n\nPage: ${pageTitle}\nURL: ${window.location.origin}${pathname}`,
       });
+      trackEvent("feedback_submit_success", {});
       try {
         window.localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
       } catch {
@@ -96,6 +101,7 @@ const FeedbackWidget = () => {
       setMessage("");
       setEmail("");
     } catch {
+      trackEvent("feedback_submit_error", { error_category: "email_delivery" });
       setStatus("error");
       setStatusMessage("We couldn’t send that yet. Please try again or use the contact page.");
     }
@@ -115,7 +121,16 @@ const FeedbackWidget = () => {
             </button>
           </header>
           <p id="feedback-context" className="feedback-panel__context">Your note will be sent to {settings.name} with this page attached.</p>
-          <form className="feedback-form" onSubmit={handleSubmit}>
+          <form
+            className="feedback-form"
+            onSubmit={handleSubmit}
+            onFocusCapture={() => {
+              if (formStartedRef.current) return;
+              formStartedRef.current = true;
+              trackEvent("feedback_form_start", {});
+            }}
+            data-clarity-mask="true"
+          >
             <label htmlFor="feedback-message">What could be better?</label>
             <textarea
               ref={messageRef}
@@ -158,7 +173,13 @@ const FeedbackWidget = () => {
         aria-controls="feedback-panel"
         aria-label={isOpen ? "Close feedback" : "Give feedback"}
         tabIndex={footerVisible ? -1 : 0}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => setIsOpen((open) => {
+          if (!open) {
+            formStartedRef.current = false;
+            trackEvent("feedback_widget_open", {});
+          }
+          return !open;
+        })}
       >
         {isOpen ? <X size={18} aria-hidden="true" /> : <MessageSquareText size={18} aria-hidden="true" />}
         <span className="feedback-widget__tooltip" aria-hidden="true">{isOpen ? "Close feedback" : "Give feedback"}</span>

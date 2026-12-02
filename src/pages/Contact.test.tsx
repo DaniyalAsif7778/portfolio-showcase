@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Contact from './Contact';
+import {
+  initializeAnalytics,
+  setAnalyticsConsent,
+} from '@/lib/analytics/analytics';
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 vi.mock('@emailjs/browser', () => ({ default: { send } }));
@@ -15,10 +19,17 @@ describe('Contact page', () => {
   beforeEach(() => {
     send.mockReset();
     window.localStorage.clear();
+    window.dataLayer = undefined;
+    window.gtag = undefined;
+    document
+      .querySelectorAll('script[data-portfolio-gtm="true"]')
+      .forEach((script) => script.remove());
+    initializeAnalytics();
   });
 
   it('submits contact details and reports success', async () => {
     send.mockResolvedValue({ status: 200 });
+    setAnalyticsConsent('granted');
     render(<Contact />);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
@@ -30,6 +41,20 @@ describe('Contact page', () => {
 
     expect(await screen.findByText('Message sent successfully!')).toBeInTheDocument();
     expect(send).toHaveBeenCalledWith('service_4pjt1o8', 'template_j070jzr', expect.objectContaining({ from_name: 'Ada', from_email: 'ada@example.com', message: 'Hello', to_name: 'Daniyal Asif' }), 'd7-qXzSLUnT7xVTbY');
+    const analyticsEvents = (window.dataLayer || []).filter(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        (item as { event?: string }).event === 'portfolio_analytics_event',
+    );
+    expect(analyticsEvents).toContainEqual(
+      expect.objectContaining({
+        event_name: 'contact_form_success',
+        traffic_type: 'external',
+      }),
+    );
+    expect(JSON.stringify(analyticsEvents)).not.toContain('ada@example.com');
+    expect(JSON.stringify(analyticsEvents)).not.toContain('Hello');
   });
 
   it('reports oversized attachments inline and clears the error for a valid file', () => {

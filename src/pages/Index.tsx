@@ -229,7 +229,7 @@ const Index = () => {
               trigger: element,
               start: "top 88%",
               end: "bottom 20%",
-              toggleActions: "play reverse play reverse",
+              toggleActions: "play none none none",
             },
           },
         );
@@ -294,7 +294,7 @@ const Index = () => {
                 trigger: element,
                 start: "top 85%",
                 end: "bottom 18%",
-                toggleActions: "play reverse play reverse",
+                toggleActions: "play none none none",
               },
               delay: index * 0.05,
             });
@@ -315,7 +315,7 @@ const Index = () => {
               trigger: element,
               start: "top 85%",
               end: "bottom 18%",
-              toggleActions: "play reverse play reverse",
+              toggleActions: "play none none none",
             },
             delay: index * 0.03,
           },

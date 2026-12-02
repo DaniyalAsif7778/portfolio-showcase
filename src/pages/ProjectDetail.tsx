@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowDown,
@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/analytics/analytics";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProjectVideoScrub from "@/components/ProjectVideoScrub";
 import Navbar from "@/components/Navbar";
@@ -83,6 +84,7 @@ const ProjectDetail = ({
   const [selectedPhase, setSelectedPhase] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const trackedProjectViewRef = useRef("");
   const imageCount = project?.images?.length ?? 0;
   const hasVideo = Boolean(project?.video_url);
   const canShowVideo = hasVideo && isDesktopViewport && !previewMode;
@@ -115,6 +117,14 @@ const ProjectDetail = ({
 
   const changeImage = (direction: -1 | 1) => {
     if (!imageCount) return;
+    if (!previewMode && project) {
+      trackEvent("project_media_interaction", {
+        project_name: project.title,
+        project_slug: project.slug,
+        media_type: "image",
+        media_action: direction < 0 ? "gallery_previous" : "gallery_next",
+      });
+    }
     setSelectedImage(
       (current) => (current + direction + imageCount) % imageCount,
     );
@@ -245,6 +255,17 @@ const ProjectDetail = ({
     );
   }, [project?.detail_content?.timeline]);
 
+  useEffect(() => {
+    if (previewMode || loading || loadError || !project) return;
+    const identity = `${slug || project.slug}:${project.slug}`;
+    if (trackedProjectViewRef.current === identity) return;
+    trackedProjectViewRef.current = identity;
+    trackEvent("project_detail_view", {
+      project_name: project.title,
+      project_slug: project.slug,
+    });
+  }, [loading, loadError, previewMode, project, slug]);
+
   if (loading)
     return (
       <div className="min-h-screen bg-background">
@@ -300,9 +321,26 @@ const ProjectDetail = ({
   const heroImage = project.images?.[0];
   const isVideoActive = canShowVideo && selectedMedia === 0;
   const activeImageIndex = Math.max(0, selectedMedia - (canShowVideo ? 1 : 0));
+  const trackMediaInteraction = (
+    mediaAction: string,
+    mediaType: "image" | "video" = isVideoActive ? "video" : "image",
+  ) => {
+    if (previewMode) return;
+    trackEvent("project_media_interaction", {
+      project_name: project.title,
+      project_slug: project.slug,
+      media_type: mediaType,
+      media_action: mediaAction,
+    });
+  };
   const moveMedia = (direction: -1 | 1) => {
     if (mediaCount < 2) return;
     const nextMedia = (selectedMedia + direction + mediaCount) % mediaCount;
+    const nextIsVideo = canShowVideo && nextMedia === 0;
+    trackMediaInteraction(
+      direction < 0 ? "previous" : "next",
+      nextIsVideo ? "video" : "image",
+    );
     setSelectedMedia(nextMedia);
     setIsMediaRevealed(!(canShowVideo && nextMedia === 0 && videoMuted));
   };
@@ -365,7 +403,17 @@ const ProjectDetail = ({
                   <button
                     type="button"
                     aria-current={selectedPhase === index ? "step" : undefined}
-                    onClick={() => setSelectedPhase(index)}
+                    onClick={() => {
+                      if (selectedPhase === index) return;
+                      setSelectedPhase(index);
+                      if (!previewMode) {
+                        trackEvent("project_timeline_phase_select", {
+                          project_name: project.title,
+                          project_slug: project.slug,
+                          phase_index: index,
+                        });
+                      }
+                    }}
                     className="project-showcase__timeline-button"
                   >
                     <span className="project-showcase__timeline-marker">
@@ -445,6 +493,7 @@ const ProjectDetail = ({
   return (
     <div
       className={`project-detail-page min-h-screen bg-background${previewMode ? " project-detail-preview" : ""}`}
+      data-analytics-exclude={previewMode ? "true" : undefined}
       onClickCapture={(event) => {
         if (
           previewMode &&
@@ -500,9 +549,11 @@ const ProjectDetail = ({
               className="project-showcase__poster-button"
               onClick={() => {
                 if (!isMediaRevealed) {
+                  trackMediaInteraction("reveal", "image");
                   setIsMediaRevealed(true);
                   return;
                 }
+                trackMediaInteraction("open_gallery", "image");
                 setSelectedImage(activeImageIndex);
                 setGalleryOpen(true);
               }}
@@ -563,6 +614,9 @@ const ProjectDetail = ({
                 {project.live_url && (
                   <a
                     href={project.live_url}
+                    data-analytics-project-name={project.title}
+                    data-analytics-project-slug={project.slug}
+                    data-analytics-cta-type="live_demo"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="project-showcase__action-button inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
@@ -573,6 +627,9 @@ const ProjectDetail = ({
                 {project.github_url && (
                   <a
                     href={project.github_url}
+                    data-analytics-project-name={project.title}
+                    data-analytics-project-slug={project.slug}
+                    data-analytics-cta-type="github_repo"
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`project-showcase__action-button inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ${isDesktopViewport ? "border border-white/40 bg-black/20 text-white hover:bg-black/35" : "border border-border bg-card text-foreground hover:border-primary"}`}
@@ -599,6 +656,7 @@ const ProjectDetail = ({
               aria-pressed={!videoMuted}
               onClick={() => {
                 const nextMuted = !videoMuted;
+                trackMediaInteraction(nextMuted ? "mute" : "unmute", "video");
                 setVideoMuted(nextMuted);
                 setIsMediaRevealed(!nextMuted);
               }}
@@ -611,7 +669,10 @@ const ProjectDetail = ({
               type="button"
               className="project-showcase__close-photo"
               aria-label={closeMediaLabel}
-              onClick={() => setIsMediaRevealed(false)}
+              onClick={() => {
+                trackMediaInteraction("close", "image");
+                setIsMediaRevealed(false);
+              }}
             >
               <X size={19} />
             </button>
@@ -710,7 +771,15 @@ const ProjectDetail = ({
                 </section>
               ))}
 
-            <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
+            <Dialog
+              open={galleryOpen}
+              onOpenChange={(open) => {
+                if (!open && galleryOpen) {
+                  trackMediaInteraction("close_gallery", "image");
+                }
+                setGalleryOpen(open);
+              }}
+            >
               <DialogContent className="h-[94svh] w-[96vw] max-w-[1600px] overflow-hidden border-white/15 bg-black p-3 text-white sm:p-5">
                 <DialogTitle className="sr-only">
                   {project.title} image {selectedImage + 1} of {imageCount}
@@ -823,6 +892,9 @@ const ProjectDetail = ({
                   {project.live_url && (
                     <a
                       href={project.live_url}
+                      data-analytics-project-name={project.title}
+                      data-analytics-project-slug={project.slug}
+                      data-analytics-cta-type="live_demo"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary"
@@ -833,6 +905,9 @@ const ProjectDetail = ({
                   {project.github_url && (
                     <a
                       href={project.github_url}
+                      data-analytics-project-name={project.title}
+                      data-analytics-project-slug={project.slug}
+                      data-analytics-cta-type="github_repo"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary"

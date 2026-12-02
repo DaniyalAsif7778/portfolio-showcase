@@ -31,6 +31,9 @@ const ProjectCard = ({ title, description, techStack, githubUrl, liveUrl, slug, 
         <div className="flex gap-3">
           <a
             href={githubUrl}
+            data-analytics-project-name={title}
+            data-analytics-project-slug={slug}
+            data-analytics-cta-type="github_repo"
             target="_blank"
             rel="noopener noreferrer"
             className="text-muted-foreground hover:text-primary transition-colors"
@@ -41,6 +44,9 @@ const ProjectCard = ({ title, description, techStack, githubUrl, liveUrl, slug, 
           {liveUrl && (
             <a
               href={liveUrl}
+              data-analytics-project-name={title}
+              data-analytics-project-slug={slug}
+              data-analytics-cta-type="live_demo"
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-primary transition-colors"

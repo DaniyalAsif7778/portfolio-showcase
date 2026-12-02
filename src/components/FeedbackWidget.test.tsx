@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FeedbackWidget from "./FeedbackWidget";
+import {
+  initializeAnalytics,
+  setAnalyticsConsent,
+} from "@/lib/analytics/analytics";
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
 
@@ -14,10 +18,17 @@ describe("FeedbackWidget", () => {
   beforeEach(() => {
     send.mockReset().mockResolvedValue({ status: 200 });
     window.localStorage.clear();
+    window.dataLayer = undefined;
+    window.gtag = undefined;
+    document
+      .querySelectorAll('script[data-portfolio-gtm="true"]')
+      .forEach((script) => script.remove());
+    initializeAnalytics();
     document.title = "Pulse Analytics | Daniyal Asif";
   });
 
   it("sends feedback with the current page and optional reply address", async () => {
+    setAnalyticsConsent("granted");
     render(
       <MemoryRouter initialEntries={["/projects/pulse-analytics"]}>
         <FeedbackWidget />
@@ -48,5 +59,19 @@ describe("FeedbackWidget", () => {
       "d7-qXzSLUnT7xVTbY",
     );
     expect(await screen.findByRole("status")).toHaveTextContent("Thanks — your feedback was sent.");
+    const analyticsEvents = (window.dataLayer || []).filter(
+      (item) =>
+        typeof item === "object" &&
+        item !== null &&
+        (item as { event?: string }).event === "portfolio_analytics_event",
+    );
+    expect(analyticsEvents).toContainEqual(
+      expect.objectContaining({
+        event_name: "feedback_submit_success",
+        traffic_type: "external",
+      }),
+    );
+    expect(JSON.stringify(analyticsEvents)).not.toContain("visitor@example.com");
+    expect(JSON.stringify(analyticsEvents)).not.toContain("The timeline is helpful.");
   });
 });

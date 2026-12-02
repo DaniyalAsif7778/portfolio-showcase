@@ -8,6 +8,7 @@ import SectionHeader from '@/components/SectionHeader';
 import SEO from '@/components/SEO';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { sendPortfolioEmail } from '@/lib/portfolioEmail';
+import { trackEvent } from '@/lib/analytics/analytics';
 
 const CONTACT_COOLDOWN_KEY = 'portfolio-contact-last-sent';
 const CONTACT_COOLDOWN_MS = 60_000;
@@ -26,6 +27,7 @@ const Contact = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const websiteFieldRef = useRef<HTMLInputElement>(null);
   const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formStartedRef = useRef(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
 
   const scheduleStatusReset = () => {
@@ -77,6 +79,7 @@ const Contact = () => {
     try {
       const lastSentAt = Number(window.localStorage.getItem(CONTACT_COOLDOWN_KEY) || 0);
       if (lastSentAt && Date.now() - lastSentAt < CONTACT_COOLDOWN_MS) {
+        trackEvent('contact_form_rate_limited', {});
         setRateLimited(true);
         setStatus('error');
         scheduleStatusReset();
@@ -87,6 +90,9 @@ const Contact = () => {
     }
     setRateLimited(false);
     setStatus('loading');
+    trackEvent('contact_form_submit_attempt', {
+      has_attachment: Boolean(attachment),
+    });
 
     try {
       const templateParams: Record<string, string> = {
@@ -99,18 +105,27 @@ const Contact = () => {
 
       // If there's an attachment, convert to base64
       if (attachment) {
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read attachment.'));
-          reader.onerror = () => reject(reader.error ?? new Error('Could not read attachment.'));
-          reader.onabort = () => reject(new Error('Attachment reading was cancelled.'));
-          reader.readAsDataURL(attachment);
-        });
+        let base64: string;
+        try {
+          base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Could not read attachment.'));
+            reader.onerror = () => reject(reader.error ?? new Error('Could not read attachment.'));
+            reader.onabort = () => reject(new Error('Attachment reading was cancelled.'));
+            reader.readAsDataURL(attachment);
+          });
+        } catch {
+          trackEvent('contact_form_error', { error_category: 'attachment_read' });
+          setStatus('error');
+          scheduleStatusReset();
+          return;
+        }
         templateParams.attachment = base64;
         templateParams.attachment_name = attachment.name;
       }
 
       await sendPortfolioEmail(templateParams);
+      trackEvent('contact_form_success', {});
       try {
         window.localStorage.setItem(CONTACT_COOLDOWN_KEY, String(Date.now()));
       } catch {
@@ -126,6 +141,7 @@ const Contact = () => {
       
       scheduleStatusReset();
     } catch {
+      trackEvent('contact_form_error', { error_category: 'email_delivery' });
       setStatus('error');
       scheduleStatusReset();
     }
@@ -151,7 +167,16 @@ const Contact = () => {
               transition={{ duration: 0.6 }}
               className="glass-card p-8"
             >
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form
+                onSubmit={handleSubmit}
+                onFocusCapture={() => {
+                  if (formStartedRef.current) return;
+                  formStartedRef.current = true;
+                  trackEvent('contact_form_start', {});
+                }}
+                className="space-y-6"
+                data-clarity-mask="true"
+              >
                 <div aria-hidden="true" className="contact-honeypot">
                   <label htmlFor="website_url">Leave this field empty</label>
                   <input ref={websiteFieldRef} id="website_url" name="website_url" type="text" autoComplete="off" tabIndex={-1} />

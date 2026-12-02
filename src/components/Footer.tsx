@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Github, Linkedin, Mail } from 'lucide-react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
+import { OPEN_ANALYTICS_SETTINGS_EVENT } from '@/lib/analytics/analytics.config';
 
 const Footer = () => {
   const { settings } = useSiteSettings();
@@ -20,6 +21,13 @@ const Footer = () => {
           <Link to="/terms" className="site-footer__link">
             Terms and Conditions <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
+          <button
+            type="button"
+            className="site-footer__link site-footer__settings"
+            onClick={() => window.dispatchEvent(new Event(OPEN_ANALYTICS_SETTINGS_EVENT))}
+          >
+            Privacy settings
+          </button>
         </nav>
 
         <div className="site-footer__socials" aria-label="Social and contact links">

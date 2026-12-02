@@ -37,8 +37,18 @@ const Privacy = () => (
                 about visitors.
               </li>
               <li>
-                <strong className="text-foreground">Visitor tracking:</strong> this website does not run advertising,
-                does not sell data and does not use third-party advertising cookies.
+                <strong className="text-foreground">Optional analytics:</strong> only after you allow analytics,
+                this website may load Google Tag Manager (and Google Analytics tags configured in its container),
+                Vercel Analytics, and Microsoft Clarity if a Clarity project has been configured. These tools may
+                receive page views, page and section names, scroll milestones, project interactions, outbound-link
+                categories, and generic contact or feedback form outcomes. Analytics events do not include form
+                contents, visitor names, email addresses, attachment names, or attachment data.
+              </li>
+              <li>
+                <strong className="text-foreground">Approximate location:</strong> Google Analytics may report
+                approximate country and city based on information processed by Google. This website does not send
+                precise location or raw IP addresses as custom event data, and it does not exclude visitors based on
+                country or city. Location reports can be approximate and are not a way to identify you.
               </li>
             </ul>
           </div>
@@ -54,8 +64,11 @@ const Privacy = () => (
           <div>
             <h2 className="text-xl font-display font-semibold text-foreground mb-3">4. Cookies and local storage</h2>
             <p>
-              This website does not set tracking cookies. Your browser may store small technical values needed for the
-              site to function; these never leave your device and are not used to profile you.
+              Your analytics choice is stored in this browser so it is remembered on later visits. Optional analytics
+              scripts are not loaded until you allow them. Once enabled, the analytics providers may use cookies or
+              similar technologies according to their own settings and policies. You can reject analytics or change
+              your choice at any time using “Privacy settings” in the footer. The theme and internal-traffic label
+              are also stored locally; the internal label is only used to tag reports and does not exclude traffic.
             </p>
           </div>
 
@@ -70,8 +83,9 @@ const Privacy = () => (
           <div>
             <h2 className="text-xl font-display font-semibold text-foreground mb-3">6. Your choices</h2>
             <p>
-              If you have emailed me and want your message or attachment deleted, send a request to
-              danyalasif.dev@gmail.com and I will remove it.
+              You can reject optional analytics without affecting the website’s main features, and you can change your
+              analytics choice at any time using “Privacy settings” in the footer. If you have emailed me and want
+              your message or attachment deleted, send a request to danyalasif.dev@gmail.com and I will remove it.
             </p>
           </div>
         </div>
