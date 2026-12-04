@@ -60,7 +60,7 @@
 .about-goals { display: grid; gap: 10px; margin-top: 13px; padding: 0; list-style: none; }
 .about-goals li { position: relative; padding-left: 17px; color: #536171; font-size: 13px; line-height: 1.7; }
 .about-goals li::before { position: absolute; left: 0; color: var(--green); content: '↗'; }
-.contact-panel { display: grid; grid-template-columns: 1.2fr .8fr; align-items: end; gap: 44px; padding: clamp(28px,6vw,72px);  box-shadow: 0 22px 65px -52px rgba(4,39,40,.42); }
+.contact-panel { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(15rem,.65fr); align-items: end; gap: clamp(28px,4vw,56px); padding: clamp(28px,5vw,72px); box-shadow: 0 22px 65px -52px rgba(4,39,40,.42); }
 .site-footer { border-top: 1px solid hsl(var(--border)); padding: 2rem 0; color: hsl(var(--muted-foreground)); background: color-mix(in srgb, hsl(var(--background)) 92%, hsl(var(--primary)) 8%); }
 .site-footer__inner { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: clamp(1.25rem,3vw,2.75rem); }
 .site-footer__identity { display: flex; min-width: 0; align-items: center; gap: .9rem; }
@@ -116,9 +116,11 @@
 .project-showcase__faq { margin-top: clamp(3rem,7vw,6rem); padding-top: 2rem; border-top: 1px solid hsl(var(--border)); }
 .project-showcase__faq-list { border-top: 1px solid hsl(var(--border)); }
 .contact-section { background: var(--surface); }
-.contact-title { white-space: pre-line; font-size: clamp(2.5rem,5vw,4.6rem); line-height: 1.02; letter-spacing: -.05em; }
+.contact-title { max-width: 15ch; white-space: pre-line; font-size: clamp(2.5rem,5vw,4.6rem); line-height: 1.02; letter-spacing: -.05em; text-wrap: balance; }
 .contact-actions { display: grid; gap: 12px; }
 .contact-email,.contact-social { display: flex; align-items: center; gap: 11px; width: fit-content; max-width: 100%; color: #344554; font-size: 13px; transition: all .6s cubic-bezier(.16,1,.3,1); }
+.contact-social { min-height: 32px; overflow-wrap: anywhere; }
+.contact-social svg { flex: 0 0 auto; }
 .contact-email { padding: 14px 17px; background:  #28654c; color: #fff; font-weight: 600; }
 .contact-email:hover { background:var(--green); transform: translateY(-2px); }
 .contact-social:hover { color: var(--blue); transform: translateX(4px); }
@@ -217,7 +219,19 @@ section[id] { scroll-margin-top: 88px; }
   .skill-group { min-height: 0; padding: 20px; }
   .about-section { padding: 70px 0; }
   .education-row { flex-direction: column; gap: 6px; }
-  .contact-panel { grid-template-columns: 1fr; gap: 30px; }
+  #contact .container { padding-inline: clamp(16px,4vw,24px); }
+  .contact-panel { grid-template-columns: minmax(0,1fr); gap: 24px; padding: clamp(20px,5vw,28px); }
+  .contact-title { max-width: 18ch; white-space: normal; font-size: clamp(2rem,8vw,2.75rem); line-height: 1.04; letter-spacing: -.045em; }
+  .contact-panel > div:first-child,
+  .contact-actions { min-width: 0; }
+  .contact-email,
+  .contact-social { max-width: 100%; }
+}
+
+@media (min-width: 601px) and (max-width: 860px) {
+  .contact-panel { grid-template-columns: minmax(0,1fr); align-items: start; gap: 28px; }
+  .contact-title { max-width: 18ch; }
+  .contact-actions { grid-template-columns: repeat(2,minmax(0,max-content)); align-items: center; column-gap: 24px; }
 }
 
 /* Dark mode follows the portrait's deep teal background and warm skin tones. */
