@@ -8,9 +8,6 @@ import {
   MapPin,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { CustomEase } from "gsap/CustomEase";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { gsap } from "gsap";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProjectVideoPreview from "@/components/ProjectVideoPreview";
@@ -18,7 +15,9 @@ import { defaultAbout, useSiteSettings } from "@/hooks/useSiteSettings";
 import { useSkills } from "@/hooks/useSkills";
 import { supabase } from "@/integrations/supabase/client";
 import { withCurrentProjectContent } from "@/lib/featuredProjectContent";
+import { getProjectImageProps } from "@/lib/projectImageSources";
 import { getYouTubeThumbnailUrl } from "@/lib/projectVideo";
+import { loadGsapRuntime } from "@/lib/gsapRuntime";
 import SEO from "@/components/SEO";
 
 type Project = {
@@ -31,8 +30,6 @@ type Project = {
   images: string[] | null;
   video_url: string | null;
 };
-
-const easing = "M0,0 C0.16,1 0.3,1 1,1";
 
 const Index = () => {
   const location = useLocation();
@@ -140,18 +137,16 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    gsap.registerPlugin(CustomEase, ScrollTrigger);
-    CustomEase.create("editorial", easing);
-    const context = gsap.context(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        gsap.set(".hero-reveal, .home-reveal", {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          clearProps: "visibility",
-        });
-        return;
-      }
+    const desktopMotion = window.matchMedia(
+      "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+    ).matches;
+    if (!desktopMotion) return;
+
+    let cancelled = false;
+    let revertContext = () => {};
+    void loadGsapRuntime().then(({ gsap }) => {
+      if (cancelled) return;
+      const context = gsap.context(() => {
 
       const portrait = document.querySelector<HTMLElement>(".hero-art");
       const heroTitle = document.querySelector<HTMLElement>(".hero-title");
@@ -234,25 +229,27 @@ const Index = () => {
           },
         );
       });
-    }, pageRef);
-    return () => context.revert();
+      }, pageRef);
+      revertContext = () => context.revert();
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+      revertContext();
+    };
   }, [skills.length]);
 
   // About section text animations - granular line/word reveals
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-    const context = gsap.context(() => {
-      const reduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (reduced) {
-        gsap.set(".about-text-reveal", {
-          opacity: 1,
-          y: 0,
-          clearProps: "visibility",
-        });
-        return;
-      }
+    const desktopMotion = window.matchMedia(
+      "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+    ).matches;
+    if (!desktopMotion) return;
+
+    let cancelled = false;
+    let revertContext = () => {};
+    void loadGsapRuntime().then(({ gsap }) => {
+      if (cancelled) return;
+      const context = gsap.context(() => {
 
       // Animate each text element with staggered line-by-line reveal
       const textElements =
@@ -336,19 +333,29 @@ const Index = () => {
           },
         });
       }
-    }, pageRef);
+      }, pageRef);
+      revertContext = () => context.revert();
+    }).catch(() => undefined);
 
-    return () => context.revert();
+    return () => {
+      cancelled = true;
+      revertContext();
+    };
   }, []);
 
   useEffect(() => {
     if (projects.length < 2) return;
-    gsap.registerPlugin(ScrollTrigger);
-    const media = gsap.matchMedia();
-    let refreshFrame = 0;
-    media.add(
-      "(min-width: 768px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)",
-      () => {
+    const desktopPinQuery =
+      "(min-width: 768px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
+    if (!window.matchMedia(desktopPinQuery).matches) return;
+
+    let cancelled = false;
+    let cleanup = () => {};
+    void loadGsapRuntime().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      const media = gsap.matchMedia();
+      let refreshFrame = 0;
+      media.add(desktopPinQuery, () => {
         const section = projectsSectionRef.current;
         const pin = projectsPinRef.current;
         const track = projectsTrackRef.current;
@@ -401,17 +408,23 @@ const Index = () => {
           setProjectDeckPinned(false);
           setActiveProject(0);
         };
-      },
-    );
+      });
+      cleanup = () => {
+        cancelAnimationFrame(refreshFrame);
+        media.revert();
+      };
+    }).catch(() => undefined);
     return () => {
-      cancelAnimationFrame(refreshFrame);
-      media.revert();
+      cancelled = true;
+      cleanup();
     };
   }, [projects.length]);
 
   useEffect(() => {
     if (!projectDeckPinned || projects.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia(
+      "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+    ).matches) return;
 
     const slide = document.querySelector<HTMLElement>(
       `.project-slide-${activeProject}`,
@@ -420,36 +433,45 @@ const Index = () => {
 
     const art = slide.querySelector<HTMLElement>(".project-slide-art");
     const copy = slide.querySelector<HTMLElement>(".project-slide-copy");
-    const context = gsap.context(() => {
-      if (art) {
-        gsap.fromTo(
-          art,
-          { autoAlpha: 0.72, y: 18, scale: 0.985 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.55,
-            ease: "editorial",
-          },
-        );
-      }
-      if (copy) {
-        gsap.fromTo(
-          copy,
-          { autoAlpha: 0, y: 22 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.65,
-            delay: 0.08,
-            ease: "editorial",
-          },
-        );
-      }
-    }, slide);
+    let cancelled = false;
+    let revertContext = () => {};
+    void loadGsapRuntime().then(({ gsap }) => {
+      if (cancelled) return;
+      const context = gsap.context(() => {
+        if (art) {
+          gsap.fromTo(
+            art,
+            { autoAlpha: 0.72, y: 18, scale: 0.985 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.55,
+              ease: "editorial",
+            },
+          );
+        }
+        if (copy) {
+          gsap.fromTo(
+            copy,
+            { autoAlpha: 0, y: 22 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.65,
+              delay: 0.08,
+              ease: "editorial",
+            },
+          );
+        }
+      }, slide);
+      revertContext = () => context.revert();
+    }).catch(() => undefined);
 
-    return () => context.revert();
+    return () => {
+      cancelled = true;
+      revertContext();
+    };
   }, [activeProject, projectDeckPinned, projects.length]);
 
   return (
@@ -464,7 +486,7 @@ const Index = () => {
           "@id": `${import.meta.env.VITE_SITE_URL || "https://daniyal-porfolio-three.vercel.app"}/#person`,
           name: settings.name,
           jobTitle: "MERN Stack Developer",
-          image: settings.profile_image || "/daniyal-profile.png",
+          image: settings.profile_image || "/daniyal-profile-640.webp",
           url: `${import.meta.env.VITE_SITE_URL || "https://daniyal-porfolio-three.vercel.app"}/`,
           sameAs: [settings.github_url, settings.linkedin_url].filter(Boolean),
           address: {
@@ -494,7 +516,7 @@ const Index = () => {
             <div className="hero-portrait-frame">
               <img
                 className="hero-portrait"
-                src={settings.profile_image || "/daniyal-profile.png"}
+                src={settings.profile_image || "/daniyal-profile-320.webp"}
                 alt={`Portrait of ${settings.name}, ${settings.badge}`}
                 width="800"
                 height="800"
@@ -605,22 +627,25 @@ const Index = () => {
                 </div>
               ) : projects.length ? (
                 <div ref={projectsTrackRef} className="projects-track">
-                  {projects.map((project, index) => (
-                    <article
-                      key={project.slug}
-                      className={`project-slide project-slide-${index % 4}`}
-                      aria-label={`Project ${index + 1} of ${projects.length}: ${project.title}`}
-                      aria-hidden={projectDeckPinned && activeProject !== index}
-                    >
+                  {projects.map((project, index) => {
+                    const previewUrl =
+                      project.images?.[0] ||
+                      getYouTubeThumbnailUrl(project.video_url);
+                    const previewImageProps = previewUrl
+                      ? getProjectImageProps(previewUrl)
+                      : null;
+
+                    return (
+                      <article
+                        key={project.slug}
+                        className={`project-slide project-slide-${index % 4}`}
+                        aria-label={`Project ${index + 1} of ${projects.length}: ${project.title}`}
+                        aria-hidden={projectDeckPinned && activeProject !== index}
+                      >
                       <div className="project-slide-art group">
-                        {project.images?.[0] ||
-                        getYouTubeThumbnailUrl(project.video_url) ? (
+                        {previewImageProps ? (
                           <img
-                            src={
-                              project.images?.[0] ||
-                              getYouTubeThumbnailUrl(project.video_url) ||
-                              ""
-                            }
+                            {...previewImageProps}
                             alt={`${project.title} interface preview`}
                             loading="lazy"
                             decoding="async"
@@ -652,7 +677,9 @@ const Index = () => {
                         {project.video_url && (
                           <ProjectVideoPreview
                             src={project.video_url}
-                            poster={project.images?.[0]}
+                            poster={project.images?.[0]
+                              ? getProjectImageProps(project.images[0]).src
+                              : undefined}
                             title={project.title}
                             isActive={!projectDeckPinned || activeProject === index}
                           />
@@ -686,8 +713,9 @@ const Index = () => {
                           Explore the project <ArrowUpRight size={18} />
                         </Link>
                       </div>
-                    </article>
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="project-empty-state">
@@ -716,7 +744,7 @@ const Index = () => {
                 </h2>
                 <div className="about-photo-wrap">
                   <img
-                    src={settings.profile_image || "/daniyal-profile.png"}
+                    src={settings.profile_image || "/daniyal-profile.webp"}
                     alt={`Portrait of ${settings.name}`}
                     width="800"
                     height="800"

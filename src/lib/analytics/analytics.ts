@@ -90,6 +90,7 @@ let lastTrackedPageLocation = "";
 let lastTrackedRouteIdentity = "";
 let clarityEnabled = false;
 let dataLayerInitialized = false;
+let analyticsProvidersScheduled = false;
 
 function isExcludedPath(pathname: string) {
   return EXCLUDED_ROUTE_PREFIXES.some(
@@ -160,7 +161,7 @@ function loadGoogleTagManager() {
     script.dataset.portfolioGtm = "true";
     script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
     script.addEventListener("error", () => {
-      console.error("Google Tag Manager failed to load.");
+      console.warn("Google Tag Manager is unavailable; analytics will retry on the next page visit.");
     });
     document.head.appendChild(script);
   } catch (error) {
@@ -201,11 +202,42 @@ function loadClarity() {
     script.dataset.portfolioClarity = "true";
     script.src = `https://www.clarity.ms/tag/${encodeURIComponent(CLARITY_PROJECT_ID)}`;
     script.addEventListener("error", () => {
-      console.error("Microsoft Clarity failed to load.");
+      console.warn("Microsoft Clarity is unavailable; analytics will retry on the next page visit.");
     });
     document.head.appendChild(script);
   } catch (error) {
     console.error("Microsoft Clarity could not be initialized.", error);
+  }
+}
+
+function scheduleAnalyticsProviders() {
+  if (
+    typeof window === "undefined" ||
+    analyticsProvidersScheduled ||
+    consentChoice !== "granted" ||
+    isAnalyticsExcluded()
+  ) {
+    return;
+  }
+
+  analyticsProvidersScheduled = true;
+  const loadWhenIdle = () => {
+    analyticsProvidersScheduled = false;
+    if (consentChoice !== "granted" || isAnalyticsExcluded()) return;
+    loadGoogleTagManager();
+    loadClarity();
+  };
+
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (
+      callback: () => void,
+      options?: { timeout: number },
+    ) => number;
+  };
+  if (idleWindow.requestIdleCallback) {
+    idleWindow.requestIdleCallback(loadWhenIdle, { timeout: 5000 });
+  } else {
+    window.setTimeout(loadWhenIdle, 5000);
   }
 }
 
@@ -254,8 +286,7 @@ export function initializeAnalytics() {
 
   if (consentChoice === "granted" && !isAnalyticsExcluded()) {
     updateGoogleConsent(true);
-    loadGoogleTagManager();
-    loadClarity();
+    scheduleAnalyticsProviders();
   } else if (
     consentChoice === "denied" &&
     document.querySelector('script[data-portfolio-clarity="true"]')
@@ -274,8 +305,7 @@ export function setAnalyticsConsent(
   updateGoogleConsent(choice === "granted");
 
   if (choice === "granted" && !isAnalyticsExcluded()) {
-    loadGoogleTagManager();
-    loadClarity();
+    scheduleAnalyticsProviders();
   } else if (
     choice === "denied" &&
     (clarityEnabled ||
@@ -309,8 +339,7 @@ export function synchronizeAnalyticsRoute(pathname: string) {
     }
     return;
   }
-  loadGoogleTagManager();
-  loadClarity();
+  scheduleAnalyticsProviders();
 }
 
 function getSafePageTitle() {

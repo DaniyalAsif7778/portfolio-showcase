@@ -84,7 +84,7 @@ const ProjectVideoPreview = ({ src, title, poster, isActive = true }: ProjectVid
           data-completed={completed}
           className={`project-video-play absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white transition-opacity hover:bg-black/45 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-[-6px] focus-visible:outline-white ${completed ? 'pointer-events-none opacity-0' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}
           onClick={() => setPlaying(true)}
-          aria-label={`Watch ${title} project video`}
+          aria-label={`Watch video for ${title}`}
         >
           <span className="grid h-16 w-16 place-items-center rounded-full border border-white/70 bg-black/55 shadow-xl backdrop-blur-sm">
             <Play size={24} fill="currentColor" aria-hidden="true" />

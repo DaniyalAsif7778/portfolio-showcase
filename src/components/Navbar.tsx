@@ -110,7 +110,7 @@ const Navbar = ({ projectMediaVisible = false }: { projectMediaVisible?: boolean
       </nav>
 
       <nav className={`mobile-nav-dock md:hidden${isNavHidden && !isOpen ? ' is-hidden' : ''}`} aria-label="Mobile navigation" onFocusCapture={() => setIsNavHidden(false)}>
-        <Link to="/#top" aria-label={`${settings.name}, home`} onClick={(event) => handleSectionLink(event, '/#top')} className="mobile-nav-identity">
+        <Link to="/#top" onClick={(event) => handleSectionLink(event, '/#top')} className="mobile-nav-identity">
           <span className="site-mark mobile-nav-mark" aria-hidden="true">DA</span>
           <span className="mobile-nav-copy">
             <strong>{settings.name}</strong>

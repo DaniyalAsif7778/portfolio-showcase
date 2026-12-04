@@ -45,12 +45,25 @@ vi.mock('gsap', () => ({
 }));
 
 describe('home page', () => {
+  const defaultMatchMedia = window.matchMedia;
+
   beforeEach(() => {
     horizontalTo.mockReset();
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('(min-width: 768px)'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.classList?.contains('projects-viewport') ? 1000 : 0; } });
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() { return this.classList?.contains('projects-track') ? 3000 : 0; } });
   });
   afterEach(() => {
+    window.matchMedia = defaultMatchMedia;
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollWidth');
   });

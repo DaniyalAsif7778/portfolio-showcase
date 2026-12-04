@@ -10,6 +10,7 @@ import ProjectVideoPreview from '@/components/ProjectVideoPreview';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { withCurrentProjectContent } from '@/lib/featuredProjectContent';
+import { getProjectImageProps } from '@/lib/projectImageSources';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { getYouTubeThumbnailUrl } from '@/lib/projectVideo';
 
@@ -105,7 +106,7 @@ const Projects = () => {
               <article key={project.slug} className="project-item project-reveal group">
                 <div className="project-visual group relative aspect-[16/10] overflow-hidden rounded-2xl bg-[var(--surface-alt)]">
                     <span className="project-number absolute left-4 top-4 z-10 rounded-full bg-black/65 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white">0{index + 1} / PROJECT</span>
-                    {project.images?.[0] ? <img className="absolute inset-0 h-full w-full object-contain" src={project.images[0]} alt={`${project.title} project screenshot`} loading="lazy" /> : getYouTubeThumbnailUrl(project.video_url) ? <img className="absolute inset-0 h-full w-full object-contain" src={getYouTubeThumbnailUrl(project.video_url) || ''} alt={`${project.title} video thumbnail`} loading="lazy" /> : <div className="visual-window" aria-hidden="true"><div className="window-bar"><i className="window-dot" /><i className="window-dot" /><i className="window-dot" /></div><div className="window-body"><div className="window-lines"><i className="window-line blue" /><i className="window-line" /><i className="window-line short" /><i className="window-line" /></div><div className="window-tile" /></div></div>}
+                    {project.images?.[0] ? <img {...getProjectImageProps(project.images[0], '(max-width: 767px) 90vw, 50vw')} className="absolute inset-0 h-full w-full object-contain" alt={`${project.title} project screenshot`} loading="lazy" decoding="async" /> : getYouTubeThumbnailUrl(project.video_url) ? <img className="absolute inset-0 h-full w-full object-contain" src={getYouTubeThumbnailUrl(project.video_url) || ''} alt={`${project.title} video thumbnail`} loading="lazy" /> : <div className="visual-window" aria-hidden="true"><div className="window-bar"><i className="window-dot" /><i className="window-dot" /><i className="window-dot" /></div><div className="window-body"><div className="window-lines"><i className="window-line blue" /><i className="window-line" /><i className="window-line short" /><i className="window-line" /></div><div className="window-tile" /></div></div>}
                     {project.video_url && <ProjectVideoPreview src={project.video_url} poster={getYouTubeThumbnailUrl(project.video_url)} title={project.title} />}
                 </div>
                 <Link to={`/projects/${project.slug}`} className="block">

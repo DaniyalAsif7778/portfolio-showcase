@@ -73,7 +73,7 @@ const AdminHome = () => {
         <div className="admin-form-section__heading"><h3 id="admin-home-profile-title">Profile and hero</h3><p>Set the identity, headline, and profile links visitors see first.</p></div>
         <div className="admin-home-media-grid">
           <div className="flex items-center gap-4 rounded-xl border border-border p-4">
-            <img src={form.profile_image || '/daniyal-profile.png'} alt="Profile preview" className="h-20 w-20 rounded-full object-cover border border-border" />
+            <img src={form.profile_image || '/daniyal-profile-320.webp'} alt="Profile preview" className="h-20 w-20 rounded-full object-cover border border-border" />
             <div className="space-y-2">
               <p className="text-sm font-medium">Portfolio portrait</p>
               <label className="inline-flex">

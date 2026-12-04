@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AnalyticsManager from "./AnalyticsManager";
 import {
   initializeAnalytics,
@@ -15,6 +15,11 @@ vi.mock("@vercel/analytics/react", () => ({
 }));
 
 describe("AnalyticsManager consent controls", () => {
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     window.dataLayer = undefined;
@@ -27,6 +32,7 @@ describe("AnalyticsManager consent controls", () => {
   });
 
   it("loads analytics only after acceptance and lets visitors change their choice", () => {
+    vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AnalyticsManager />
@@ -53,6 +59,10 @@ describe("AnalyticsManager consent controls", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Allow analytics" }),
     );
+    expect(
+      document.querySelector('script[data-portfolio-gtm="true"]'),
+    ).toBeNull();
+    vi.advanceTimersByTime(5000);
     expect(
       document.querySelector('script[data-portfolio-gtm="true"]'),
     ).not.toBeNull();

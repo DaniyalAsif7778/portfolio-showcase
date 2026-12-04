@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type DataLayerEvent = Record<string, unknown> & {
   event?: string;
@@ -20,6 +20,11 @@ function getPortfolioEvents() {
 }
 
 describe("analytics consent and event handling", () => {
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     window.dataLayer = undefined;
@@ -34,6 +39,7 @@ describe("analytics consent and event handling", () => {
   });
 
   it("does not load providers or push analytics events before consent", async () => {
+    vi.useFakeTimers();
     const analytics = await loadAnalytics();
     analytics.initializeAnalytics();
     analytics.trackEvent("contact_form_success", {});
@@ -43,6 +49,8 @@ describe("analytics consent and event handling", () => {
     expect(getPortfolioEvents()).toHaveLength(0);
 
     analytics.setAnalyticsConsent("granted");
+    expect(document.querySelector('[data-portfolio-gtm="true"]')).toBeNull();
+    vi.advanceTimersByTime(5000);
     expect(document.querySelector('[data-portfolio-gtm="true"]')).toHaveAttribute(
       "src",
       expect.stringContaining("id=GTM-P4CNJSPJ"),
@@ -57,6 +65,7 @@ describe("analytics consent and event handling", () => {
   });
 
   it("uses Clarity consentv2 for consent grants and later revocations", async () => {
+    vi.useFakeTimers();
     const analytics = await loadAnalytics();
     analytics.initializeAnalytics();
 
@@ -64,6 +73,7 @@ describe("analytics consent and event handling", () => {
     expect(document.querySelector('[data-portfolio-clarity="true"]')).toBeNull();
 
     analytics.setAnalyticsConsent("granted");
+    vi.advanceTimersByTime(5000);
     expect(window.clarity?.q).toContainEqual([
       "consentv2",
       { ad_Storage: "denied", analytics_Storage: "granted" },
@@ -77,6 +87,19 @@ describe("analytics consent and event handling", () => {
     expect(window.clarity?.q?.some(([command]) => command === "consent")).toBe(
       false,
     );
+  });
+
+  it("does not load providers if consent is withdrawn before idle loading", async () => {
+    vi.useFakeTimers();
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+
+    analytics.setAnalyticsConsent("granted");
+    analytics.setAnalyticsConsent("denied");
+    vi.advanceTimersByTime(5000);
+
+    expect(document.querySelector('[data-portfolio-gtm="true"]')).toBeNull();
+    expect(document.querySelector('[data-portfolio-clarity="true"]')).toBeNull();
   });
 
   it("does not mark a page view as tracked until an event can be sent", async () => {
@@ -164,6 +187,7 @@ describe("analytics consent and event handling", () => {
   });
 
   it("blocks events for admin routes and preview content", async () => {
+    vi.useFakeTimers();
     const analytics = await loadAnalytics();
     analytics.initializeAnalytics();
     analytics.setAnalyticsConsent("granted");
@@ -171,10 +195,9 @@ describe("analytics consent and event handling", () => {
     window.history.replaceState({}, "", "/admin-panel");
     expect(analytics.trackEvent("contact_form_success", {})).toBe(false);
     analytics.synchronizeAnalyticsRoute("/admin-panel");
-    expect(window.clarity?.q).toContainEqual([
-      "consentv2",
-      { ad_Storage: "denied", analytics_Storage: "denied" },
-    ]);
+    vi.advanceTimersByTime(5000);
+    expect(document.querySelector('[data-portfolio-gtm="true"]')).toBeNull();
+    expect(document.querySelector('[data-portfolio-clarity="true"]')).toBeNull();
 
     window.history.replaceState({}, "", "/");
     const preview = document.createElement("main");

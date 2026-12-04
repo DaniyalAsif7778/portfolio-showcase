@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { loadEnv } from 'vite';
+import { projectImageVariants } from '../src/lib/projectImageVariantData.js';
 
 const env = { ...loadEnv('production', process.cwd(), ''), ...process.env };
 const configuredSiteUrl = (env.VITE_SITE_URL || 'https://daniyal-porfolio-three.vercel.app').trim();
@@ -133,6 +134,30 @@ const projectImage = (project) => {
     return `${base}/portfolio-og.png`;
   }
 };
+const responsiveProjectImage = (candidate) => {
+  const original = projectImage({ images: [candidate] });
+  try {
+    const url = new URL(candidate, `${base}/`);
+    if (!/(^|\.)supabase\.co$/i.test(url.hostname) || !url.pathname.includes('/storage/v1/object/public/project-images/')) {
+      return { src: original };
+    }
+    const filename = decodeURIComponent(url.pathname.split('/').at(-1) || '');
+    const variantSet = projectImageVariants[filename];
+    if (!variantSet) return { src: original };
+    const srcSet = [
+      ...variantSet.variants.map(({ src, width }) => `${src} ${width}w`),
+      `${original} ${variantSet.originalWidth}w`,
+    ].join(', ');
+    return {
+      src: variantSet.fallback,
+      srcSet,
+      width: variantSet.originalWidth,
+      height: variantSet.originalHeight,
+    };
+  } catch {
+    return { src: original };
+  }
+};
 const staticLink = (label, href) => `<a class="seo-static-link" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 const safeHref = (value) => {
   try {
@@ -213,8 +238,11 @@ for (const project of projectRows) {
   const image = projectImage(project);
   const stack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
   const stackMarkup = stack.length ? `<ul class="seo-static-stack">${stack.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
-  const screenshot = Array.isArray(project.images) && project.images[0]
-    ? `<img class="seo-static-project-image" src="${escapeHtml(image)}" alt="${title} project screenshot" />`
+  const screenshotSource = Array.isArray(project.images) && project.images[0]
+    ? responsiveProjectImage(project.images[0])
+    : null;
+  const screenshot = screenshotSource
+    ? `<img class="seo-static-project-image" src="${escapeHtml(screenshotSource.src)}"${screenshotSource.srcSet ? ` srcset="${escapeHtml(screenshotSource.srcSet)}" sizes="(max-width: 700px) 90vw, 60vw"` : ''}${screenshotSource.width ? ` width="${screenshotSource.width}" height="${screenshotSource.height}"` : ''} alt="${title} project screenshot" decoding="async" />`
     : '';
   const links = [project.live_url && safeHref(project.live_url) && staticLink('Live project', safeHref(project.live_url)), project.github_url && safeHref(project.github_url) && staticLink('Source code', safeHref(project.github_url))].filter(Boolean).join('');
   const content = `<main id="seo-static-content" class="seo-static-page"><a class="seo-static-back" href="/#projects">← Selected work</a><p class="seo-static-eyebrow">Project</p><h1 class="seo-static-title">${title}</h1><p class="seo-static-description seo-static-description--project">${description}</p>${stackMarkup}${screenshot}${details ? `<p class="seo-static-details">${details}</p>` : ''}<div class="seo-static-actions">${links}</div></main>`;
@@ -254,7 +282,7 @@ const homepageName = escapeHtml(profile.name || 'Daniyal Asif');
 const homepageBadge = escapeHtml(profile.badge || 'MERN Stack Developer · Islamabad, Pakistan');
 const homepageIntro = escapeHtml(profile.intro || 'I build full stack web applications with MongoDB, Express.js, React, and Node.js. Explore selected projects, technical skills, and ways to get in touch.');
 const homepageTagline = escapeHtml(profile.tagline || 'Building useful web apps.');
-const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><div class="seo-static-home__intro"><img class="seo-static-portrait" src="/daniyal-profile.png" width="320" height="320" alt="Portrait of ${homepageName}, MERN Stack Developer" /><div><p class="seo-static-eyebrow">${homepageBadge}</p><h1 class="seo-static-title">${homepageName}: ${homepageTagline}</h1><p class="seo-static-description">${homepageIntro}</p><div class="seo-static-actions"><a class="seo-static-link" href="/#projects">Explore selected projects</a></div></div></div><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></main>`;
+const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><div class="seo-static-home__intro"><img class="seo-static-portrait" src="/daniyal-profile-320.webp" width="320" height="320" alt="Portrait of ${homepageName}, MERN Stack Developer" /><div><p class="seo-static-eyebrow">${homepageBadge}</p><h1 class="seo-static-title">${homepageName}: ${homepageTagline}</h1><p class="seo-static-description">${homepageIntro}</p><div class="seo-static-actions"><a class="seo-static-link" href="/#projects">Explore selected projects</a></div></div></div><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></main>`;
 html = html.replace('<div id="root"></div>', `<div id="root">${homepageShell}</div>`);
 await writeFile(htmlPath, html, 'utf8');
 await Promise.all([

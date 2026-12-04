@@ -540,7 +540,7 @@ const ProjectDetail = ({
           title={`${project.title} | Daniyal Asif`}
           description={project.description}
           path={`/projects/${project.slug}`}
-          image={heroImage || "/daniyal-profile.png"}
+          image={heroImage || "/daniyal-profile-640.webp"}
           structuredData={{
             "@type": "CreativeWork",
             name: project.title,

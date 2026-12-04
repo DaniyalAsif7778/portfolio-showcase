@@ -38,7 +38,7 @@ const Profiles = () => {
               <span className="profile-banner-cta">LinkedIn <ArrowUpRight size={17} /></span>
             </a>
             <div className="social-profile-content">
-              <img className="linkedin-profile-photo" src={settings.profile_image || '/daniyal-profile.png'} alt={`Portrait of ${settings.name}`} width="800" height="800" />
+              <img className="linkedin-profile-photo" src={settings.profile_image || '/daniyal-profile.webp'} alt={`Portrait of ${settings.name}`} width="800" height="800" />
               <p className="eyebrow">Professional profile</p>
               <h2>{settings.name}</h2>
               <p className="social-profile-bio">{settings.tagline}</p>

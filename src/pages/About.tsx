@@ -83,7 +83,7 @@ const About = () => {
               <div className="flex justify-center">
                 <div className="relative grid h-48 w-48 place-items-center rounded-full border border-[#c9d9d9] bg-[#e8f0f4] text-4xl font-semibold tracking-[-.08em] text-[var(--blue)] shadow-[10px_10px_0_#d7e3e9]">
                   <img
-                    src={settings.profile_image || '/daniyal-profile.png'}
+                    src={settings.profile_image || '/daniyal-profile.webp'}
                     alt={settings.name}
                     className="about-profile-img absolute inset-0 h-full w-full rounded-full object-cover"
                   />
