@@ -37,6 +37,7 @@ const ProjectCard = ({ title, description, techStack, githubUrl, liveUrl, slug, 
             target="_blank"
             rel="noopener noreferrer"
             className="text-muted-foreground hover:text-primary transition-colors"
+            aria-label={`View ${title} source code on GitHub`}
             onClick={(e) => e.stopPropagation()}
           >
             <Github size={20} />
@@ -50,6 +51,7 @@ const ProjectCard = ({ title, description, techStack, githubUrl, liveUrl, slug, 
               target="_blank"
               rel="noopener noreferrer"
               className="text-muted-foreground hover:text-primary transition-colors"
+              aria-label={`Open ${title} live demo`}
               onClick={(e) => e.stopPropagation()}
             >
               <ExternalLink size={20} />

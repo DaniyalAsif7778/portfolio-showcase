@@ -31,7 +31,7 @@ const staticPages = {
     title: 'Privacy Policy | Daniyal Asif',
     description: 'Privacy information for Daniyal Asif’s portfolio website, contact form messages, and visitor data.',
     heading: 'Privacy Policy',
-    body: 'This portfolio is maintained by Daniyal Asif, a MERN Stack Developer based in Islamabad, Pakistan. Contact form details are used to respond to your message.',
+    body: 'This portfolio is maintained by Daniyal Asif, a MERN Stack Developer based in Islamabad, Pakistan. Contact form details are used to respond to your message. If you allow analytics, Google Analytics through Google Tag Manager, Microsoft Clarity, and Vercel Analytics load to report site activity. Your choice is saved in this browser and can be changed in the site privacy settings.',
     links: [],
   },
   '/terms': {

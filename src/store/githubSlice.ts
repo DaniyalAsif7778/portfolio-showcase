@@ -28,6 +28,7 @@ interface GitHubState {
   repos: GitHubRepo[];
   loading: boolean;
   error: string | null;
+  currentRequestId?: string;
 }
 
 const initialState: GitHubState = {
@@ -39,11 +40,11 @@ const initialState: GitHubState = {
 
 export const fetchGitHubData = createAsyncThunk(
   'github/fetchData',
-  async (username: string, { rejectWithValue }) => {
+  async (username: string, { rejectWithValue, signal }) => {
     try {
       const [profileRes, reposRes] = await Promise.all([
-        fetch(`https://api.github.com/users/${username}`),
-        fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=6`),
+        fetch(`https://api.github.com/users/${username}`, { signal }),
+        fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=6`, { signal }),
       ]);
 
       if (!profileRes.ok || !reposRes.ok) {
@@ -56,6 +57,7 @@ export const fetchGitHubData = createAsyncThunk(
 
       return { profile, repos };
     } catch (error) {
+      if (signal.aborted) throw error;
       console.error('GitHub data fetch failed:', error);
       return rejectWithValue('Unable to load GitHub data right now. Please try again later.');
     }
@@ -68,18 +70,25 @@ const githubSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(fetchGitHubData.pending, (state) => {
+      .addCase(fetchGitHubData.pending, (state, action) => {
+        state.currentRequestId = action.meta.requestId;
         state.loading = true;
         state.error = null;
+        state.profile = null;
+        state.repos = [];
       })
       .addCase(fetchGitHubData.fulfilled, (state, action) => {
+        if (state.currentRequestId !== action.meta.requestId) return;
+        state.currentRequestId = undefined;
         state.loading = false;
         state.profile = action.payload.profile;
         state.repos = action.payload.repos;
       })
       .addCase(fetchGitHubData.rejected, (state, action) => {
+        if (state.currentRequestId !== action.meta.requestId) return;
+        state.currentRequestId = undefined;
         state.loading = false;
-        state.error = action.payload as string;
+        state.error = action.meta.aborted ? null : action.payload as string;
       });
   },
 });

@@ -97,7 +97,7 @@ describe("analytics consent and event handling", () => {
     ).toHaveLength(1);
   });
 
-  it("forwards the real event name and sanitized parameters through the GTM data layer", async () => {
+  it("queues one custom GTM event with the real name and sanitized parameters", async () => {
     const analytics = await loadAnalytics();
     analytics.initializeAnalytics();
     analytics.setAnalyticsConsent("granted");
@@ -115,21 +115,11 @@ describe("analytics consent and event handling", () => {
         project_slug: "demo",
       }),
     );
-    const eventCommand = (window.dataLayer || []).find((item) => {
-      if (typeof item !== "object" || item === null) return false;
-      return Array.from(item as ArrayLike<unknown>)[0] === "event";
-    });
-    expect(Array.from(eventCommand as ArrayLike<unknown>)).toEqual([
-      "event",
-      "project_detail_view",
-      expect.objectContaining({
-        project_name: "Demo project",
-        project_slug: "demo",
-        project_category: "Portfolio",
-        traffic_type: "external",
-        page_path: "/",
-      }),
-    ]);
+    expect(
+      (window.dataLayer || []).filter(
+        (item) => Array.isArray(item) && item[0] === "event",
+      ),
+    ).toHaveLength(0);
   });
 
   it("respects rejected consent and labels internal traffic without excluding it", async () => {
@@ -234,5 +224,20 @@ describe("analytics consent and event handling", () => {
     });
     expect(JSON.stringify(getPortfolioEvents())).not.toContain("ada@example.com");
     expect(JSON.stringify(getPortfolioEvents())).not.toContain("secret");
+  });
+
+  it("removes personal data from automatic page titles", async () => {
+    const analytics = await loadAnalytics();
+    analytics.initializeAnalytics();
+    analytics.setAnalyticsConsent("granted");
+    document.title = "Contact ada@example.com";
+
+    analytics.trackPageView("/contact", "");
+
+    expect(getPortfolioEvents()[0]).toMatchObject({
+      event_name: "page_view",
+      page_title: "Link",
+    });
+    expect(JSON.stringify(getPortfolioEvents())).not.toContain("ada@example.com");
   });
 });

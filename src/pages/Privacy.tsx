@@ -40,11 +40,28 @@ const Privacy = () => (
                 feedback form was completed. It does not include your name, email, message, or attachment details in
                 these activity reports.
               </li>
+              <li>
+                <strong className="text-foreground">Analytics providers:</strong> Google Analytics is managed
+                through Google Tag Manager, Microsoft Clarity may record site interactions, and Vercel Analytics
+                provides aggregate site usage reports. These services can receive technical information such as
+                browser, device, approximate location, and referring page as described by their own privacy
+                information. Analytics tags load only after you choose “Allow.”
+              </li>
             </ul>
           </div>
 
           <div>
-            <h2 className="text-xl font-display font-semibold text-foreground mb-3">3. Your choices</h2>
+            <h2 className="text-xl font-display font-semibold text-foreground mb-3">3. Analytics choice and storage</h2>
+            <p>
+              Your choice is saved in this browser’s local storage so the site can remember it on later visits.
+              Choose “Keep off” or use “Privacy settings” in the footer to withdraw permission. When analytics are
+              off, the site does not load these analytics providers. You can also clear the saved choice in
+              your browser settings. Provider retention and processing are controlled by each provider.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-xl font-display font-semibold text-foreground mb-3">4. Your choices</h2>
             <p>
               You can use the site without allowing analytics. Choose “Keep off” to decline, or change your choice
               later using “Privacy settings” in the footer. If you have sent me a message and want it removed, email
@@ -53,7 +70,7 @@ const Privacy = () => (
           </div>
 
           <div>
-            <h2 className="text-xl font-display font-semibold text-foreground mb-3">4. Other websites</h2>
+            <h2 className="text-xl font-display font-semibold text-foreground mb-3">5. Other websites</h2>
             <p>
               Links to other websites, such as GitHub and LinkedIn, are covered by those websites’ own privacy
               policies.

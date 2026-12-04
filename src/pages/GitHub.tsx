@@ -14,7 +14,8 @@ const GitHub = () => {
   const { profile, repos, loading, error } = useAppSelector((state) => state.github);
 
   useEffect(() => {
-    dispatch(fetchGitHubData(GITHUB_USERNAME));
+    const request = dispatch(fetchGitHubData(GITHUB_USERNAME));
+    return () => request.abort();
   }, [dispatch]);
 
   const formatDate = (dateString: string) => {

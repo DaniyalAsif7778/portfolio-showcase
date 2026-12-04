@@ -16,7 +16,8 @@ const Profiles = () => {
   const { profile, repos, loading, error } = useAppSelector((state) => state.github);
 
   useEffect(() => {
-    dispatch(fetchGitHubData(githubUsername));
+    const request = dispatch(fetchGitHubData(githubUsername));
+    return () => request.abort();
   }, [dispatch, githubUsername]);
 
   return (

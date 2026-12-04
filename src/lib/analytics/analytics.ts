@@ -314,7 +314,7 @@ export function synchronizeAnalyticsRoute(pathname: string) {
 }
 
 function getSafePageTitle() {
-  const title = document.title.trim().slice(0, 120);
+  const title = sanitizeLinkText(document.title, 120);
   return title || "Portfolio";
 }
 
@@ -372,12 +372,6 @@ export function trackEvent<T extends AnalyticsEventName>(
   try {
     if (!ensureDataLayer()) return false;
     window.dataLayer.push(event);
-    window.gtag?.("event", eventName, {
-      traffic_type: event.traffic_type,
-      page_path: event.page_path,
-      page_title: event.page_title,
-      ...safeParameters,
-    });
     return true;
   } catch (error) {
     console.error("Analytics event could not be queued.", error);

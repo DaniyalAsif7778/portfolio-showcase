@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import Profiles from './Profiles';
 
-const { dispatch } = vi.hoisted(() => ({ dispatch: vi.fn() }));
+const { dispatch } = vi.hoisted(() => ({
+  dispatch: vi.fn(() => ({ abort: vi.fn() })),
+}));
 vi.mock('@/store/hooks', () => ({
   useAppDispatch: () => dispatch,
   useAppSelector: (select: (state: unknown) => unknown) => select({ github: { profile: { login: 'DaniyalAsif7778', name: 'Daniyal Asif', avatar_url: '/avatar.png', html_url: 'https://github.com/DaniyalAsif7778', bio: 'MERN developer', public_repos: 8, followers: 12 }, repos: [{ id: 1, name: 'portfolio-showcase', description: 'Portfolio source', html_url: 'https://github.com/DaniyalAsif7778/portfolio-showcase', language: 'TypeScript', stargazers_count: 2, forks_count: 1 }], loading: false, error: null } }),
