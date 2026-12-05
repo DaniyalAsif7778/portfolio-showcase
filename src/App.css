@@ -884,8 +884,8 @@ section[id] { scroll-margin-top: 88px; }
 .home-hero__copy { width: min(100%,58ch); max-width: 58ch; min-width: 0; }
 .home-hero__intro { margin: 0; color: color-mix(in srgb,hsl(var(--foreground)) 62%,hsl(var(--muted-foreground))); font-size: clamp(.84rem,1vw,.96rem); line-height: 1.65; }
 .home-hero__tagline { margin: 12px 0 0; color: hsl(var(--muted-foreground)); font: 10px/1.6 'DM Mono',monospace; letter-spacing: .12em; text-transform: uppercase; }
-.home-hero__actions { display: flex; width: min(100%,1500px); flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-inline: auto; }
-.home-hero__primary-action,.home-hero__secondary-action { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; font-size: 13px; font-weight: 650; text-decoration: none; transition: transform .25s ease,background-color .25s ease,border-color .25s ease; }
+.home-hero__actions { display: flex; width: min(100%,1500px); flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin: auto auto 0; }
+.home-hero__primary-action,.home-hero__secondary-action { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; border-radius: 999px; padding: 0 20px; font-size: 13px; font-weight: 650; text-decoration: none; transition: transform .25s ease,background-color .25s ease,border-color .25s ease; }
 .home-hero__primary-action { color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); }
 .home-hero__secondary-action { border: 1px solid var(--line); color: hsl(var(--foreground)); background: color-mix(in srgb,var(--surface) 72%,transparent); }
 .home-hero__primary-action:hover,.home-hero__secondary-action:hover { transform: translateY(-2px); }
@@ -905,7 +905,7 @@ section[id] { scroll-margin-top: 88px; }
   .home-hero__main { gap: 18px; }
   .home-hero__intro { font-size: .84rem; line-height: 1.5; }
   .home-hero__tagline { margin-top: 7px; font-size: 8px; }
-  .home-hero__actions { gap: 9px; }
+  .home-hero__actions { gap: 12px; }
   .home-hero__primary-action,.home-hero__secondary-action { min-height: 44px; gap: 8px; padding-inline: 13px; font-size: 12px; }
 }
 @media (max-width: 360px) {
