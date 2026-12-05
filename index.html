@@ -31,6 +31,20 @@
     <meta name="twitter:description" content="Portfolio of Daniyal Asif, a MERN Stack Developer in Islamabad, Pakistan. Explore full stack web applications built with MongoDB, Express.js, React, and Node.js." />
     <meta name="twitter:image" content="https://daniyal-porfolio-three.vercel.app/portfolio-og.png" />
 
+    <style>
+      #root { visibility: hidden; }
+      #initial-loader { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; overflow: hidden; color: #fff; background: radial-gradient(ellipse at 50% 43%, #102d2e 0%, #0a2022 42%, #071719 100%); opacity: 1; transition: opacity .28s ease, visibility .28s ease; }
+      #initial-loader::before { position: absolute; inset: -100% -45%; background: linear-gradient(45deg, transparent 46%, rgba(157,238,226,.025) 49%, rgba(190,248,240,.17) 50%, rgba(157,238,226,.045) 51%, transparent 54%); content: ''; transform: translate(-75%,75%); animation: initial-loader-diagonal-sweep 1.5s cubic-bezier(.45,0,.25,1) both; pointer-events: none; }
+      #initial-loader.initial-loader--exiting { visibility: hidden; opacity: 0; pointer-events: none; }
+      #initial-loader .initial-loader__content { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(14px,2.8vh,26px); padding: 24px 16px; text-align: center; }
+      #initial-loader .initial-loader__name { color: #fff; font: 500 clamp(2.8rem,10.5vw,7.5rem)/.98 Georgia, 'Times New Roman', serif; letter-spacing: -.065em; text-shadow: 0 8px 38px rgba(0,0,0,.16); }
+      #initial-loader .initial-loader__name-accent { color: #58c9bf; font-style: italic; }
+      #initial-loader .initial-loader__role { color: #58c9bf; font: 600 clamp(.78rem,1.45vw,1rem)/1.5 'DM Mono', monospace; letter-spacing: clamp(.1em,.26vw,.18em); text-transform: uppercase; }
+      @keyframes initial-loader-diagonal-sweep { to { transform: translate(75%,-75%); } }
+      @media (max-width: 380px) { #initial-loader .initial-loader__content { gap: 12px; padding-inline: 8px; } #initial-loader .initial-loader__name { font-size: clamp(2.3rem,11vw,3.5rem); } #initial-loader .initial-loader__role { font-size: clamp(.78rem,3.6vw,1rem); letter-spacing: .1em; } }
+      @media (prefers-reduced-motion: reduce) { #initial-loader::before { animation: none; } #initial-loader { transition-duration: .3s; } }
+    </style>
+
     <script type="application/ld+json">
       {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://daniyal-porfolio-three.vercel.app/#website","name":"Daniyal Asif | MERN Stack Developer","url":"https://daniyal-porfolio-three.vercel.app/","inLanguage":"en"},{"@type":"Person","@id":"https://daniyal-porfolio-three.vercel.app/#person","name":"Daniyal Asif","jobTitle":"MERN Stack Developer","image":"https://daniyal-porfolio-three.vercel.app/daniyal-profile-640.webp","url":"https://daniyal-porfolio-three.vercel.app/","sameAs":["https://github.com/DaniyalAsif7778","https://www.linkedin.com/in/daniyal-asif-25ba10332/"],"address":{"@type":"PostalAddress","addressLocality":"Islamabad","addressCountry":"PK"},"knowsAbout":["MongoDB","Express.js","React","Node.js","TypeScript","REST APIs","Responsive web design"]}]}
     </script>
@@ -38,7 +52,14 @@
   </head>
 
   <body>
+    <div id="initial-loader" class="initial-loader" role="status" aria-live="polite" aria-label="Loading Daniyal Asif’s portfolio">
+      <div class="initial-loader__content" aria-hidden="true">
+        <span class="initial-loader__name">Daniyal <span class="initial-loader__name-accent">Asif</span></span>
+        <span class="initial-loader__role">MERN Stack Developer</span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <noscript><style>#initial-loader { display: none !important; } #root { visibility: visible !important; }</style></noscript>
   </body>
 </html>

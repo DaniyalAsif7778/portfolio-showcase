@@ -6,8 +6,6 @@ type InitialLoadingScreenProps = {
 };
 
 const InitialLoadingScreen = ({ ready, onComplete }: InitialLoadingScreenProps) => {
-  const [visible, setVisible] = useState(true);
-  const [exiting, setExiting] = useState(false);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
   const [failsafeElapsed, setFailsafeElapsed] = useState(false);
 
@@ -23,30 +21,24 @@ const InitialLoadingScreen = ({ ready, onComplete }: InitialLoadingScreenProps) 
   useEffect(() => {
     if ((!ready || !minimumElapsed) && !failsafeElapsed) return;
 
-    setExiting(true);
+    const loader = document.getElementById("initial-loader");
+    const root = document.getElementById("root");
+    if (!loader) {
+      if (root) root.style.visibility = "visible";
+      onComplete();
+      return;
+    }
+
+    loader.classList.add("initial-loader--exiting");
     const removeTimer = window.setTimeout(() => {
-      setVisible(false);
+      loader.remove();
+      if (root) root.style.visibility = "visible";
       onComplete();
     }, 280);
     return () => window.clearTimeout(removeTimer);
   }, [failsafeElapsed, minimumElapsed, onComplete, ready]);
 
-  if (!visible) return null;
-  return (
-    <div
-      className={`initial-loader${exiting ? " initial-loader--exiting" : ""}`}
-      role="status"
-      aria-live="polite"
-      aria-label="Loading Daniyal Asif’s portfolio"
-    >
-      <div className="initial-loader__content" aria-hidden="true">
-        <span className="initial-loader__name">
-          Daniyal <span className="initial-loader__name-accent">Asif</span>
-        </span>
-        <span className="initial-loader__role">MERN Stack Developer</span>
-      </div>
-    </div>
-  );
+  return null;
 };
 
 export default InitialLoadingScreen;
