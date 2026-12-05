@@ -119,14 +119,14 @@ a, button {
 .seo-static-project-image { display: block; width: 100%; max-height: 70vh; margin: 2rem auto; border: 1px solid hsl(var(--border)); border-radius: 1rem; background: hsl(var(--card)); object-fit: contain; }
 .seo-static-details { margin-top: 1.6rem; }
 .seo-static-home { width: 100%; max-width: none; min-height: 0; margin: 0; padding: 0; }
-.seo-static-hero { position: relative; display: grid; min-height: 100vh; min-height: 100svh; grid-template-rows: minmax(0,1fr) auto minmax(0,1fr); justify-items: center; gap: clamp(28px, 5vh, 48px); padding: clamp(140px, 19vh, 190px) clamp(24px, 6vw, 92px) clamp(36px, 7vh, 76px); color: hsl(var(--foreground)); background: var(--paper); text-align: center; }
+.seo-static-hero { position: relative; display: grid; min-height: 100vh; min-height: 100svh; grid-template-rows: minmax(0,.7fr) auto minmax(0,1.3fr); justify-items: center; gap: clamp(24px, 4vh, 40px); padding: clamp(120px, 15vh, 158px) clamp(24px, 6vw, 92px) clamp(36px, 7vh, 76px); color: hsl(var(--foreground)); background: var(--paper); text-align: center; }
 .seo-static-hero__meta { position: absolute; top: clamp(94px, 12vh, 126px); right: clamp(28px, 6vw, 92px); left: clamp(28px, 6vw, 92px); display: flex; justify-content: space-between; gap: 20px; color: hsl(var(--muted-foreground)); font: 9px/1.5 'DM Mono', monospace; letter-spacing: .18em; text-transform: uppercase; }
 .seo-static-hero__meta span:first-child { color: var(--blue); }
 .seo-static-hero__main { display: grid; width: min(100%, 1500px); grid-row: 2; align-self: center; justify-items: center; gap: clamp(16px, 3vh, 30px); }
 .seo-static-home-title { width: 100%; margin: 0; color: hsl(var(--foreground)); font: 400 clamp(1.1rem, 6.1vw, 6.2rem)/1.08 Georgia, 'Times New Roman', serif; letter-spacing: -.065em; white-space: nowrap; }
 .seo-static-home-title span,.seo-static-home-title em { display: inline; }
 .seo-static-home-title em { color: var(--green); font-style: italic; }
-.seo-static-home-copy { width: min(100%, 58ch); }
+.seo-static-home-copy { width: min(100%, 58ch); text-align: center; }
 .seo-static-home .seo-static-description { margin: 0; font-size: clamp(.84rem, 1vw, .96rem); line-height: 1.65; }
 .seo-static-home-tagline { margin: 12px 0 0; color: hsl(var(--muted-foreground)); font: 10px/1.6 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
 .seo-static-home-actions { display: flex; grid-row: 3; align-self: end; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: clamp(24px, 5vh, 48px); }
@@ -145,7 +145,7 @@ a, button {
 .seo-static-project-card h3 a,.seo-static-contact a { color: hsl(var(--primary)); text-decoration-thickness: 1px; text-underline-offset: .2em; }
 .seo-static-project-card p { margin: 0; color: hsl(var(--muted-foreground)); line-height: 1.7; }
 .seo-static-contact { margin-top: 2.5rem; color: hsl(var(--muted-foreground)); }
-@media (max-width: 700px) { .seo-static-page { padding-top: 5.5rem; } .seo-static-home { padding-top: 0; } .seo-static-hero { gap: 24px; padding: 132px 20px calc(28px + env(safe-area-inset-bottom)); } .seo-static-hero__meta { top: 82px; right: 20px; left: 20px; font-size: 8px; letter-spacing: .1em; } .seo-static-home-title { font-size: clamp(1rem, 6.5vw, 2.4rem); } .seo-static-home .seo-static-description { font-size: .84rem; line-height: 1.5; } .seo-static-home-tagline { margin-top: 7px; font-size: 8px; } .seo-static-home-primary,.seo-static-home-secondary { min-height: 44px; padding-inline: 13px; font-size: 12px; } .seo-static-home-actions { gap: 12px; } .seo-static-home-content { padding-inline: 1.25rem; } }
+@media (max-width: 700px) { .seo-static-page { padding-top: 5.5rem; } .seo-static-home { padding-top: 0; } .seo-static-hero { gap: 20px; padding: 112px 20px calc(28px + env(safe-area-inset-bottom)); } .seo-static-hero__meta { top: 82px; right: 20px; left: 20px; font-size: 8px; letter-spacing: .1em; } .seo-static-home-title { font-size: clamp(1rem, 6.5vw, 2.4rem); } .seo-static-home .seo-static-description { font-size: .84rem; line-height: 1.5; } .seo-static-home-tagline { margin-top: 7px; font-size: 8px; } .seo-static-home-primary,.seo-static-home-secondary { min-height: 44px; padding-inline: 13px; font-size: 12px; } .seo-static-home-actions { gap: 12px; } .seo-static-home-content { padding-inline: 1.25rem; } }
 @media (max-width: 360px) { .seo-static-home-title { font-size: clamp(.9rem, 6.2vw, 1.35rem); } }
 @media (prefers-reduced-motion: reduce) { .seo-static-link { transition: none; } }
 ::-webkit-scrollbar { width: 9px; }
