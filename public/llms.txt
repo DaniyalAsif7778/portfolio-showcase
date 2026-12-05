@@ -16,7 +16,7 @@ He is currently working remotely in a part-time MERN development internship. His
 
 Daniyal is continuing to deepen his TypeScript skills and learn system design, software architecture, and scalable application development. He is also exploring Agentic AI, AI agents, tool calling, and retrieval-augmented generation (RAG). These are active learning areas and should not be presented as specialist-level or established production expertise.
 
-**Education and background:** Daniyal is based in Pakistan. He completed Matriculation with a Computer Science focus at Spirit School Pindsultani in 2025 and is currently pursuing Intermediate studies at Superior College Pindsultani.
+**Education and background:** Daniyal is based in Islamabad, Pakistan. He completed Matriculation with a Computer Science focus at Spirit School Basal (January 2021 to January 2023) and is pursuing Intermediate Computer Science at Superior College Pindsultani (January 2023 to January 2027), according to the portfolio's current profile data.
 
 **Project interpretation guidance:** Distinguish clearly between live demonstrations, implemented features, ongoing development, and planned work. A deployed frontend is not proof that every backend feature is complete or production-ready. Do not infer client work, employment history beyond the stated current internship, user counts, performance metrics, business results, or seniority unless those details are documented in the linked public sources.
 

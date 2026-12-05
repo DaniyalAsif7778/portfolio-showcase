@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 
 export type Skill = {
   id: string;
@@ -42,6 +41,7 @@ export const useSkills = () => {
     let active = true;
     const loadSkills = async () => {
       try {
+        const { supabase } = await import('@/integrations/supabase/client');
         const { data } = await supabase.from('skills').select('*').order('sort_order');
         if (!active) return;
         const savedSkills = (data || []) as unknown as Skill[];

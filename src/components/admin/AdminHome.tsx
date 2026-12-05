@@ -13,7 +13,7 @@ const AdminHome = () => {
   const [form, setForm] = useState<SiteSettings>(settings);
   const [homeFaqs, setHomeFaqs] = useState(settings.home_faqs);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<'profile' | 'banner' | null>(null);
+  const [uploading, setUploading] = useState<'profile' | 'banner' | 'resume' | null>(null);
   const { toast } = useToast();
 
   useEffect(() => { setForm(settings); setHomeFaqs(settings.home_faqs); }, [settings]);
@@ -21,16 +21,16 @@ const AdminHome = () => {
   const set = (k: keyof SiteSettings) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
 
-  const upload = (field: 'profile_image' | 'linkedin_banner_url') => async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const upload = (field: 'profile_image' | 'linkedin_banner_url' | 'resume_url') => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploading(field === 'profile_image' ? 'profile' : 'banner');
+    setUploading(field === 'profile_image' ? 'profile' : field === 'linkedin_banner_url' ? 'banner' : 'resume');
     try {
-      const url = await adminUpload(file);
+      const url = field === 'resume_url' ? await adminUpload(file, 'resume') : await adminUpload(file);
       setForm((f) => ({ ...f, [field]: url }));
-      toast({ title: 'Image uploaded', description: 'Save changes to publish it.' });
+      toast({ title: field === 'resume_url' ? 'Resume uploaded' : 'Image uploaded', description: 'Save changes to publish it.' });
     } catch (err: unknown) {
-      toast({ title: 'Error', description: err instanceof Error ? err.message : 'Could not upload photo.', variant: 'destructive' });
+      toast({ title: 'Error', description: err instanceof Error ? err.message : field === 'resume_url' ? 'Could not upload resume.' : 'Could not upload photo.', variant: 'destructive' });
     } finally {
       setUploading(null);
       e.target.value = '';
@@ -41,9 +41,9 @@ const AdminHome = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_contact_heading, home_contact_description } = form;
+      const { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, resume_url, home_contact_heading, home_contact_description } = form;
       const home_faqs = homeFaqs.filter((item) => item.question.trim() || item.answer.trim());
-      await adminCall({ action: 'settings_update', settings: { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, home_faqs, home_faqs_heading: form.home_faqs_heading, home_faqs_title: form.home_faqs_title, home_contact_heading, home_contact_description } });
+      await adminCall({ action: 'settings_update', settings: { name, badge, tagline, intro, github_url, linkedin_url, linkedin_banner_url, profile_image, resume_url, home_faqs, home_faqs_heading: form.home_faqs_heading, home_faqs_title: form.home_faqs_title, home_contact_heading, home_contact_description } });
       await reload();
       toast({ title: 'Site profile saved', description: 'The homepage and profile page now use these values.' });
     } catch (err: unknown) {
@@ -123,6 +123,20 @@ const AdminHome = () => {
         <FieldLabel label="LinkedIn profile URL" description="Public URL to your LinkedIn profile. Leave blank to hide LinkedIn links." />
         <Input value={form.linkedin_url} onChange={set('linkedin_url')} />
       </label>
+        </div>
+      </section>
+      <section className="admin-form-section" aria-labelledby="admin-home-resume-title">
+        <div className="admin-form-section__heading"><h3 id="admin-home-resume-title">Resume / CV</h3><p>Upload a PDF to replace the file visitors download from the homepage.</p></div>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-4">
+          <a href={form.resume_url || '/Daniyal_Asif_CV.pdf'} target="_blank" rel="noreferrer" className="text-sm font-medium text-primary underline underline-offset-4">View current resume</a>
+          <label className="inline-flex">
+            <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={upload('resume_url')} disabled={uploading !== null} />
+            <span className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs cursor-pointer hover:bg-secondary">
+              {uploading === 'resume' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload size={14} />} Upload new PDF
+            </span>
+          </label>
+          {form.resume_url !== '/Daniyal_Asif_CV.pdf' && <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setForm((current) => ({ ...current, resume_url: '/Daniyal_Asif_CV.pdf' }))}>Use bundled resume</button>}
+          <p className="w-full text-xs text-muted-foreground">PDF only, up to 10 MB. Save Homepage after uploading to publish the new download link.</p>
         </div>
       </section>
       <section className="admin-form-section" aria-labelledby="admin-home-contact-title">

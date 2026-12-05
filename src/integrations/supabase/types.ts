@@ -177,6 +177,8 @@ export type Database = {
           linkedin_banner_url: string | null
           name: string
           profile_image: string | null
+          resume_url: string
+          social_profiles: Json
           tagline: string
           updated_at: string
         }
@@ -195,6 +197,8 @@ export type Database = {
           linkedin_banner_url?: string | null
           name?: string
           profile_image?: string | null
+          resume_url?: string
+          social_profiles?: Json
           tagline?: string
           updated_at?: string
         }
@@ -213,6 +217,8 @@ export type Database = {
           linkedin_banner_url?: string | null
           name?: string
           profile_image?: string | null
+          resume_url?: string
+          social_profiles?: Json
           tagline?: string
           updated_at?: string
         }

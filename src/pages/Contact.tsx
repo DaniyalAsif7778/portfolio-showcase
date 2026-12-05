@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Send, Mail, User, MessageSquare, Loader2, CheckCircle, AlertCircle, FileText, Paperclip, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
@@ -15,6 +15,7 @@ const CONTACT_COOLDOWN_MS = 60_000;
 
 const Contact = () => {
   const { settings } = useSiteSettings();
+  const reduceMotion = useReducedMotion() ?? false;
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -152,7 +153,7 @@ const Contact = () => {
       <SEO title="Contact Daniyal Asif" description="Get in touch with Daniyal Asif about MERN stack development, frontend opportunities, collaborations, and web application projects." path="/contact" />
       <Navbar />
       
-      <main className="pt-8 pb-16">
+      <main id="main-content" className="route-main pt-8 pb-16" tabIndex={-1}>
         <section className="container mx-auto px-6 py-16">
           <SectionHeader
             as="h1"
@@ -162,8 +163,8 @@ const Contact = () => {
 
           <div className="max-w-2xl mx-auto">
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 30 }}
+              animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
               className="glass-card p-8"
             >
@@ -194,6 +195,8 @@ const Contact = () => {
                     <input
                       type="text"
                       id="name"
+                      name="name"
+                      autoComplete="name"
                       required
                       maxLength={120}
                       value={formData.name}
@@ -217,6 +220,8 @@ const Contact = () => {
                     <input
                       type="email"
                       id="email"
+                      name="email"
+                      autoComplete="email"
                       required
                       maxLength={254}
                       value={formData.email}
@@ -240,6 +245,7 @@ const Contact = () => {
                     <input
                       type="text"
                       id="subject"
+                      name="subject"
                       maxLength={160}
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
@@ -261,6 +267,7 @@ const Contact = () => {
                     <MessageSquare className="absolute left-3 top-4 text-muted-foreground" size={20} />
                     <textarea
                       id="message"
+                      name="message"
                       required
                       rows={5}
                       maxLength={5000}
@@ -291,6 +298,7 @@ const Contact = () => {
                     />
                     <button
                       type="button"
+                      aria-label="Choose an attachment"
                       onClick={() => fileInputRef.current?.click()}
                       className="w-full flex items-center gap-3 pl-12 pr-4 py-3 bg-secondary/50 border border-border rounded-lg hover:bg-secondary/70 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors text-left"
                     >
@@ -301,14 +309,15 @@ const Contact = () => {
                     </button>
                     {attachment && (
                       <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
+                        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
+                        animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                         className="mt-2 flex items-center gap-2 p-2 bg-primary/10 rounded-lg border border-primary/20"
                       >
                         <Paperclip size={16} className="text-primary" />
                         <span className="text-sm text-foreground flex-1 truncate">{attachment.name}</span>
                         <button
                           type="button"
+                          aria-label="Remove attachment"
                           onClick={removeAttachment}
                           className="p-1 hover:bg-destructive/20 rounded-full transition-colors"
                         >
@@ -345,8 +354,8 @@ const Contact = () => {
                   <motion.div
                     role="status"
                     aria-live="polite"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                     className="flex items-center gap-2 text-green-500 justify-center"
                   >
                     <CheckCircle size={20} />
@@ -358,8 +367,8 @@ const Contact = () => {
                   <motion.div
                     role="alert"
                     aria-live="assertive"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                     className="flex items-center gap-2 text-destructive justify-center"
                   >
                     <AlertCircle size={20} />

@@ -13,7 +13,7 @@ vi.mock('@/components/Navbar', () => ({ default: () => <nav>Navigation</nav> }))
 vi.mock('@/components/Footer', () => ({ default: () => <footer>Footer</footer> }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/components/SectionHeader', () => ({ default: () => <h1>Contact</h1> }));
-vi.mock('framer-motion', () => ({ motion: new Proxy({}, { get: (_target, tag) => tag }) }));
+vi.mock('framer-motion', () => ({ motion: new Proxy({}, { get: (_target, tag) => tag }), useReducedMotion: () => false }));
 
 describe('Contact page', () => {
   beforeEach(() => {

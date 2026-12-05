@@ -49,6 +49,7 @@ describe('home page', () => {
 
   beforeEach(() => {
     horizontalTo.mockReset();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     window.matchMedia = ((query: string) => ({
       matches: query.includes('(min-width: 768px)'),
       media: query,
@@ -63,16 +64,17 @@ describe('home page', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() { return this.classList?.contains('projects-track') ? 3000 : 0; } });
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     window.matchMedia = defaultMatchMedia;
     Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollWidth');
   });
 
-  it('shows the portrait first and renders each project in the horizontally pinned showcase', async () => {
+  it('renders the introduction, portrait, and each project in the horizontally pinned showcase', async () => {
     render(<MemoryRouter><Index /></MemoryRouter>);
 
-    expect(screen.getByRole('img', { name: 'Portrait of Daniyal Asif, MERN Stack Developer' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /mern developer building web apps/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Portrait of Daniyal Asif' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /mern stack developer/i })).toBeInTheDocument();
     expect((await screen.findAllByText('Project One')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Project Two').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Project Three').length).toBeGreaterThan(0);

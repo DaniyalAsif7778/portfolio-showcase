@@ -7,13 +7,12 @@ import {
   Mail,
   MapPin,
 } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProjectVideoPreview from "@/components/ProjectVideoPreview";
 import { defaultAbout, useSiteSettings } from "@/hooks/useSiteSettings";
 import { useSkills } from "@/hooks/useSkills";
-import { supabase } from "@/integrations/supabase/client";
 import { withCurrentProjectContent } from "@/lib/featuredProjectContent";
 import { getProjectImageProps } from "@/lib/projectImageSources";
 import { getYouTubeThumbnailUrl } from "@/lib/projectVideo";
@@ -33,7 +32,6 @@ type Project = {
 
 const Index = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement>(null);
   const projectsSectionRef = useRef<HTMLElement>(null);
   const projectsPinRef = useRef<HTMLDivElement>(null);
@@ -47,6 +45,9 @@ const Index = () => {
   const [activeProject, setActiveProject] = useState(0);
   const [projectDeckPinned, setProjectDeckPinned] = useState(false);
   const about = { ...defaultAbout, ...settings.about };
+  const contactHeading = (settings.home_contact_heading ?? "Have a good idea? Let’s make it real.")
+    .replace(/\s+/g, " ")
+    .trim();
   const homepageSkills = skills.some((skill) => skill.featured)
     ? skills.filter((skill) => skill.featured)
     : skills;
@@ -66,6 +67,7 @@ const Index = () => {
   useEffect(() => {
     let active = true;
     const loadProjects = async () => {
+      const { supabase } = await import("@/integrations/supabase/client");
       const result = await supabase
         .from("projects")
         .select(
@@ -114,25 +116,30 @@ const Index = () => {
         setProjectsLoadError(false);
       }
     };
-    const projectUpdates = supabase
-      .channel("home-projects-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "projects" },
-        () => {
-          void loadProjects().catch((error: unknown) =>
-            console.error("Unable to refresh portfolio projects:", error),
-          );
-        },
-      )
-      .subscribe();
+    let removeProjectChannel: (() => void) | undefined;
+    void import("@/integrations/supabase/client").then(({ supabase }) => {
+      if (!active) return;
+      const projectUpdates = supabase
+        .channel("home-projects-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "projects" },
+          () => {
+            void loadProjects().catch((error: unknown) =>
+              console.error("Unable to refresh portfolio projects:", error),
+            );
+          },
+        )
+        .subscribe();
+      removeProjectChannel = () => { void supabase.removeChannel(projectUpdates); };
+    }).catch(() => undefined);
     void loadProjects().catch((error: unknown) => {
       console.error("Unable to load portfolio projects:", error);
       if (active) setProjectsLoadError(true);
     });
     return () => {
       active = false;
-      void supabase.removeChannel(projectUpdates);
+      removeProjectChannel?.();
     };
   }, []);
 
@@ -147,88 +154,27 @@ const Index = () => {
     void loadGsapRuntime().then(({ gsap }) => {
       if (cancelled) return;
       const context = gsap.context(() => {
-
-      const portrait = document.querySelector<HTMLElement>(".hero-art");
-      const heroTitle = document.querySelector<HTMLElement>(".hero-title");
-      const heroLede = document.querySelector<HTMLElement>(".hero-lede");
-      const heroActions = document.querySelector<HTMLElement>(".hero-actions");
-
-      if (portrait) {
-        gsap.fromTo(
-          portrait,
-          { autoAlpha: 0, y: 36, scale: 0.94 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 1.1,
-            delay: 0.05,
-            ease: "editorial",
-          },
-        );
-      }
-      if (heroTitle) {
-        gsap.fromTo(
-          heroTitle,
-          { autoAlpha: 0, y: 34 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.95,
-            delay: 0.18,
-            ease: "editorial",
-          },
-        );
-      }
-      if (heroLede) {
-        gsap.fromTo(
-          heroLede,
-          { autoAlpha: 0, y: 24 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.85,
-            delay: 0.34,
-            ease: "editorial",
-          },
-        );
-      }
-      if (heroActions) {
-        gsap.fromTo(
-          heroActions,
-          { autoAlpha: 0, y: 18 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.75,
-            delay: 0.48,
-            ease: "editorial",
-          },
-        );
-      }
-
-      const targets = gsap.utils
-        .toArray<HTMLElement>(".home-reveal")
-        .filter((element) => !element.classList.contains("hero-reveal"));
-      targets.forEach((element) => {
-        gsap.fromTo(
-          element,
-          { autoAlpha: 0, y: 34, scale: 0.985 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            scale: 1,
-            duration: 0.95,
-            ease: "editorial",
-            scrollTrigger: {
-              trigger: element,
-              start: "top 88%",
-              end: "bottom 20%",
-              toggleActions: "play none none none",
+        if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+        const targets = gsap.utils.toArray<HTMLElement>(".home-reveal");
+        targets.forEach((element) => {
+          gsap.fromTo(
+            element,
+            { autoAlpha: 0, y: 34, scale: 0.985 },
+            {
+              autoAlpha: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.95,
+              ease: "editorial",
+              scrollTrigger: {
+                trigger: element,
+                start: "top 88%",
+                end: "bottom 20%",
+                toggleActions: "play none none none",
+              },
             },
-          },
-        );
-      });
+          );
+        });
       }, pageRef);
       revertContext = () => context.revert();
     }).catch(() => undefined);
@@ -251,55 +197,11 @@ const Index = () => {
       if (cancelled) return;
       const context = gsap.context(() => {
 
-      // Animate each text element with staggered line-by-line reveal
+      // Animate the existing React-rendered text without rebuilding its HTML.
       const textElements =
         gsap.utils.toArray<HTMLElement>(".about-text-reveal");
 
       textElements.forEach((element, index) => {
-        // Split text into lines for paragraph elements
-        const isParagraph =
-          element.tagName === "P" && !element.classList.contains("eyebrow");
-        const isListItem = element.tagName === "LI";
-        const isHeading = element.tagName === "H3";
-        const isFact =
-          element.classList.contains("about-facts") ||
-          element.querySelector(".about-facts");
-
-        if (
-          isParagraph &&
-          element.textContent &&
-          element.textContent.length > 50
-        ) {
-          // For longer paragraphs, animate line by line
-          const lines = element.textContent.split(". ").filter(Boolean);
-          if (lines.length > 1) {
-            element.innerHTML = lines
-              .map(
-                (line, i) =>
-                  `<span class="about-line" style="display: block; opacity: 0; transform: translateY(20px);">${line}.</span>`,
-              )
-              .join(" ");
-
-            const lineElements = element.querySelectorAll(".about-line");
-            gsap.to(lineElements, {
-              opacity: 1,
-              y: 0,
-              duration: 0.7,
-              ease: "power3.out",
-              stagger: 0.1,
-              scrollTrigger: {
-                trigger: element,
-                start: "top 85%",
-                end: "bottom 18%",
-                toggleActions: "play none none none",
-              },
-              delay: index * 0.05,
-            });
-            return;
-          }
-        }
-
-        // Default animation for headings, list items, short paragraphs, facts
         gsap.fromTo(
           element,
           { autoAlpha: 0, y: 20 },
@@ -506,63 +408,42 @@ const Index = () => {
         }}
       />
       <Navbar />
-      <main>
+      <main id="main-content" className="route-main" tabIndex={-1}>
         <section
           id="home"
-          className="container hero-grid scroll-mt-24"
+          className="home-hero scroll-mt-24"
           aria-labelledby="hero-title"
         >
-          <div className="hero-art hero-reveal">
-            <div className="hero-portrait-frame">
-              <img
-                className="hero-portrait"
-                src={settings.profile_image || "/daniyal-profile-320.webp"}
-                alt={`Portrait of ${settings.name}, ${settings.badge}`}
-                width="800"
-                height="800"
-                decoding="async"
-                {...(!settings.profile_image
-                  ? {
-                      fetchpriority: "high",
-                      srcSet:
-                        "/daniyal-profile-320.webp 320w, /daniyal-profile-640.webp 640w, /daniyal-profile.webp 800w",
-                      sizes: "(max-width: 860px) 270px, 520px",
-                    }
-                  : {})}
-              />
+          <div id="top" className="home-hero__stage">
+            <div className="home-hero__meta">
+              <span>Portfolio</span>
+              <span>{about.location}</span>
             </div>
-          </div>
-          <div className="hero-copy">
-            <h1 id="hero-title" className="hero-title hero-reveal">
-              MERN developer <em>building web apps.</em>
-            </h1>
-            <p className="hero-lede hero-reveal mt-7">{settings.intro}</p>
-            <div className="hero-actions hero-reveal mt-9 flex flex-wrap items-center gap-3">
-              <a
-                href="/#projects"
-                onClick={(event) => {
-                  event.preventDefault();
-                  navigate("/#projects");
-                  document
-                    .getElementById("projects")
-                    ?.scrollIntoView({ block: "start", behavior: "smooth" });
-                }}
-                className="inline-flex items-center gap-3 rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground hover:brightness-110"
+
+            <div className="home-hero__main">
+              <h1
+                id="hero-title"
+                className="home-hero__title"
+                aria-label="MERN Stack Developer"
               >
-                Explore my work <ArrowUpRight size={16} />
-              </a>
+                <span>MERN Stack</span> <em>Developer</em>
+              </h1>
+              <div className="home-hero__copy">
+                <p className="home-hero__intro">{settings.intro}</p>
+                <p className="home-hero__tagline">{settings.tagline}</p>
+              </div>
+            </div>
+            <div className="home-hero__actions">
+              <Link to="/contact" className="home-hero__primary-action">
+                Hire me <ArrowUpRight size={16} />
+              </Link>
               <a
-                href="/Daniyal_Asif_CV.pdf"
+                href={settings.resume_url || '/Daniyal_Asif_CV.pdf'}
                 download
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-5 py-3.5 text-sm font-semibold hover:border-[var(--blue)]"
+                className="home-hero__secondary-action"
               >
                 Download CV <ArrowDown size={15} />
               </a>
-            </div>
-            <div className="hero-social hero-reveal mt-8 flex items-center gap-5">
-              <span className="hero-social-caption eyebrow">
-                {settings.tagline}
-              </span>
             </div>
           </div>
         </section>
@@ -576,7 +457,8 @@ const Index = () => {
             <div className="skills-intro home-reveal">
               {" "}
               <h2 id="skills-title" className="skills-title">
-                Skills with a purpose.
+                <span>Skills</span>
+                <span>With a purpose</span>
               </h2>
               <p className="mt-5 max-w-md text-base leading-7 text-white/75">
                 A practical toolkit for designing, building, and shipping web
@@ -845,16 +727,17 @@ const Index = () => {
         >
           <div className="container py-24">
             <div className="contact-panel home-reveal">
-              <div>
-                
+              <div className="contact-copy">
+                <p className="eyebrow contact-eyebrow">Have a project in mind?</p>
                 <h2 id="contact-title" className="contact-title">
-                  {settings.home_contact_heading ?? "Have a good idea?\nLet’s make it real."}
+                  {contactHeading}
                 </h2>
                 <p className="mt-5 max-w-xl leading-7 text-muted-foreground">
                   {settings.home_contact_description ?? "I’m open to thoughtful collaborations, frontend opportunities, and projects that make the web easier to use."}
                 </p>
               </div>
-              <div className="contact-actions">
+              <nav className="contact-actions" aria-label="Contact and social links">
+                <p className="contact-actions-label">Start a conversation</p>
                 <Link className="contact-email" to="/contact">
                   Send a message <ArrowUpRight size={16} />
                 </Link>
@@ -879,7 +762,7 @@ const Index = () => {
                   <Github size={17} />
                   View GitHub profile
                 </Link>
-              </div>
+              </nav>
             </div>
           </div>
         </section>

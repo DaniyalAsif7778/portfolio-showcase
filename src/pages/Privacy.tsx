@@ -8,7 +8,7 @@ const Privacy = () => (
   <div className="min-h-screen bg-background">
     <SEO title="Privacy Policy" description="A clear explanation of information sent through the contact form and website analytics." path="/privacy" />
     <Navbar />
-    <main className="pt-8 pb-16">
+    <main id="main-content" className="route-main pt-8 pb-16" tabIndex={-1}>
       <section className="container mx-auto px-6 py-16 max-w-3xl">
         <h1 className="text-4xl font-display font-bold mb-3">Privacy Policy</h1>
         <p className="text-muted-foreground text-sm mb-10">Last updated: {lastUpdated}</p>

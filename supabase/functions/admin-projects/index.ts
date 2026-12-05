@@ -195,14 +195,31 @@ const strArr = (v: unknown, maxItems: number, maxLen: number) =>
     : [];
 type HomeFaqInput = { question?: unknown; answer?: unknown };
 const isSafeUrl = (u: string) => !u || /^https?:\/\//i.test(u);
+const isSafeResumeUrl = (u: string) =>
+  isSafeUrl(u) || /^\/[a-z0-9/_-]+\.pdf(?:[?#][^\s]*)?$/i.test(u);
 const isSafeColor = (c: string) =>
   /^(hsl\(\s*\d{1,3}(\.\d+)?\s+\d{1,3}%\s+\d{1,3}%\s*\)|#[0-9a-f]{3,8})$/i.test(
     c,
   );
 const isProjectImagePath = (path: string) =>
   /^\d+-[0-9a-f-]{36}\.(png|jpg|webp|gif|avif)$/i.test(path);
+const isStagedUploadPath = (path: string) =>
+  /^\d+-[0-9a-f-]{36}\.(png|jpg|webp|gif|avif|pdf)$/i.test(path);
 const isImageContentType = (contentType: string) =>
   /^image\/(png|jpe?g|webp|gif|avif)$/.test(contentType);
+const isAllowedUploadType = (contentType: string) =>
+  isImageContentType(contentType) || contentType === "application/pdf";
+const matchesUploadSignature = (bytes: Uint8Array, contentType: string) =>
+  isImageContentType(contentType)
+    ? matchesImageSignature(bytes, contentType)
+    : contentType === "application/pdf" &&
+      new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";
+const matchesUploadExtension = (path: string, contentType: string) => {
+  const extension = path.split(".").pop()?.toLowerCase();
+  return contentType === "application/pdf"
+    ? extension === "pdf"
+    : isImageContentType(contentType) && extension === contentType.split("/")[1].replace("jpeg", "jpg");
+};
 
 async function cleanupExpiredStagedImages() {
   const bucket = supabase.storage.from("project-image-staging");
@@ -216,7 +233,7 @@ async function cleanupExpiredStagedImages() {
     });
     if (error) throw error;
     for (const item of data ?? []) {
-      const match = /^(\d+)-[0-9a-f-]{36}\.(png|jpg|webp|gif|avif)$/i.exec(
+      const match = /^(\d+)-[0-9a-f-]{36}\.(png|jpg|webp|gif|avif|pdf)$/i.exec(
         item.name,
       );
       if (match && Number(match[1]) < expiredBefore) expired.push(item.name);
@@ -351,16 +368,17 @@ Deno.serve(async (req) => {
         if (uploadLimit) return uploadLimit;
 
         const contentType = str(body?.contentType, 100);
+        const isResume = contentType === "application/pdf";
         const fileSize = Number(body?.fileSize);
         if (
           !Number.isInteger(fileSize) || fileSize < 1 ||
-          fileSize > MAX_PROJECT_IMAGE_BYTES
+          fileSize > (isResume ? 10 * 1024 * 1024 : MAX_PROJECT_IMAGE_BYTES)
         ) {
-          return fail("Image is too large or empty (maximum 20 MB)", 400);
+          return fail(isResume ? "Resume is too large or empty (maximum 10 MB)" : "Image is too large or empty (maximum 20 MB)", 400);
         }
-        if (!isImageContentType(contentType)) {
+        if (!isAllowedUploadType(contentType)) {
           return fail(
-            "Only PNG, JPG, WEBP, GIF or AVIF images are allowed",
+            "Only PDF resumes and PNG, JPG, WEBP, GIF or AVIF images are allowed",
             400,
           );
         }
@@ -374,7 +392,7 @@ Deno.serve(async (req) => {
           );
         }
 
-        const extension = contentType.split("/")[1].replace("jpeg", "jpg");
+        const extension = isResume ? "pdf" : contentType.split("/")[1].replace("jpeg", "jpg");
         const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
         const { data, error } = await supabase.storage.from(
           "project-image-staging",
@@ -387,8 +405,8 @@ Deno.serve(async (req) => {
 
       case "cancel_image_upload": {
         const path = str(body?.path, 120);
-        if (!isProjectImagePath(path)) {
-          return fail("Invalid image upload path", 400);
+        if (!isStagedUploadPath(path)) {
+          return fail("Invalid upload path", 400);
         }
         const { error } = await supabase.storage.from("project-image-staging")
           .remove([path]);
@@ -408,9 +426,11 @@ Deno.serve(async (req) => {
         if (finalizeLimit) return finalizeLimit;
         const path = str(body?.path, 120);
         const contentType = str(body?.contentType, 100);
-        if (!isProjectImagePath(path) || !isImageContentType(contentType)) {
-          return fail("Invalid image upload", 400);
+        if (!isStagedUploadPath(path) || !isAllowedUploadType(contentType) || !matchesUploadExtension(path, contentType)) {
+          return fail("Invalid file upload", 400);
         }
+        const isResume = contentType === "application/pdf";
+        const maxFileBytes = isResume ? 10 * 1024 * 1024 : MAX_PROJECT_IMAGE_BYTES;
 
         const staging = supabase.storage.from("project-image-staging");
         const { data: stagedFile, error: downloadError } = await staging
@@ -420,11 +440,11 @@ Deno.serve(async (req) => {
           const { data: existingFile } = await supabase.storage.from(
             "project-images",
           ).download(path);
-          if (existingFile && existingFile.size <= MAX_PROJECT_IMAGE_BYTES) {
+          if (existingFile && existingFile.size <= maxFileBytes) {
             const existingBytes = new Uint8Array(
               await existingFile.arrayBuffer(),
             );
-            if (matchesImageSignature(existingBytes, contentType)) {
+            if (matchesUploadSignature(existingBytes, contentType)) {
               const { data } = supabase.storage.from("project-images")
                 .getPublicUrl(path);
               return json({ url: data.publicUrl });
@@ -436,16 +456,16 @@ Deno.serve(async (req) => {
           );
         }
 
-        if (stagedFile.size < 1 || stagedFile.size > MAX_PROJECT_IMAGE_BYTES) {
+        if (stagedFile.size < 1 || stagedFile.size > maxFileBytes) {
           await staging.remove([path]);
-          return fail("Image is empty or exceeds the 20 MB limit", 400);
+          return fail(isResume ? "Resume is empty or exceeds the 10 MB limit" : "Image is empty or exceeds the 20 MB limit", 400);
         }
 
         const bytes = new Uint8Array(await stagedFile.arrayBuffer());
-        if (!matchesImageSignature(bytes, contentType)) {
+        if (!matchesUploadSignature(bytes, contentType)) {
           await staging.remove([path]);
           return fail(
-            "The file contents do not match the selected image type",
+            "The file contents do not match the selected file type",
             400,
           );
         }
@@ -753,9 +773,13 @@ Deno.serve(async (req) => {
         const linkedin_url = str(s.linkedin_url, 500);
         const linkedin_banner_url = str(s.linkedin_banner_url, 1000);
         const profile_image = str(s.profile_image, 1000);
+        const resume_url = typeof s.resume_url === "string"
+          ? str(s.resume_url, 1000)
+          : undefined;
         if (
           !isSafeUrl(github_url) || !isSafeUrl(linkedin_url) ||
-          !isSafeUrl(profile_image) || !isSafeUrl(linkedin_banner_url)
+          !isSafeUrl(profile_image) || !isSafeUrl(linkedin_banner_url) ||
+          (resume_url !== undefined && !isSafeResumeUrl(resume_url))
         ) {
           return fail("Links must start with http:// or https://", 400);
         }
@@ -809,6 +833,31 @@ Deno.serve(async (req) => {
           profile_image: profile_image || null,
           updated_at: new Date().toISOString(),
         };
+        if (resume_url !== undefined) update.resume_url = resume_url || "/Daniyal_Asif_CV.pdf";
+        if (Array.isArray(s.social_profiles)) {
+          if (s.social_profiles.length > 20 || JSON.stringify(s.social_profiles).length > 50000) {
+            return fail("Profile list is too large", 400);
+          }
+          const socialProfiles = s.social_profiles as Record<string, unknown>[];
+          if (socialProfiles.some((item) =>
+            !item || typeof item.id !== "string" || typeof item.platform !== "string" ||
+            typeof item.name !== "string" || typeof item.url !== "string" ||
+            typeof item.description !== "string" || typeof item.image_url !== "string"
+          )) return fail("Each profile needs valid text fields", 400);
+          const safeProfiles = socialProfiles.map((item) => ({
+            id: str(item.id, 100),
+            platform: str(item.platform, 60),
+            name: str(item.name, 100),
+            url: str(item.url, 500),
+            description: str(item.description, 300),
+            image_url: str(item.image_url, 1000),
+          }));
+          if (safeProfiles.some((item) =>
+            !item.id || !item.platform || !item.name || !item.url ||
+            !isSafeUrl(item.url) || !isSafeUrl(item.image_url)
+          )) return fail("Profile links must use http:// or https://", 400);
+          update.social_profiles = safeProfiles;
+        }
         if (Array.isArray(s.home_faqs)) {
           if (JSON.stringify(s.home_faqs).length > 30000) {
             return fail("FAQ content is too large", 400);

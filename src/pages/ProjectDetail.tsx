@@ -51,6 +51,7 @@ export interface ProjectDetailProject {
       focus_heading?: string;
       outcome: string;
       outcome_heading?: string;
+      sections?: { heading: string; body: string }[];
     }[];
     faqs?: { question: string; answer: string }[];
     sections?: { heading: string; body: string }[];
@@ -298,7 +299,7 @@ const ProjectDetail = ({
   if (loading)
     return (
       <div className="min-h-screen bg-background">
-        <main className="container pb-16 pt-8">
+        <main id="main-content" className="route-main container pb-16 pt-8" tabIndex={-1}>
           <Skeleton className="mb-8 h-8 w-48" />
           <Skeleton className="mb-8 h-64 w-full" />
           <Skeleton className="h-32 w-full" />
@@ -315,7 +316,7 @@ const ProjectDetail = ({
           path={`/projects/${slug || ""}`}
           noIndex
         />
-        <main className="container pb-24 pt-20 text-center">
+        <main id="main-content" className="route-main container pb-24 pt-20 text-center" tabIndex={-1}>
           <h1 className="mb-4 text-2xl font-display font-bold">
             {loadError ? "Project unavailable" : "Project not found"}
           </h1>
@@ -512,6 +513,14 @@ const ProjectDetail = ({
                     </p>
                   </section>
                 )}
+                {showcasePhases[selectedPhase].sections
+                  ?.filter((section) => section.heading?.trim() || section.body?.trim())
+                  .map((section, sectionIndex) => (
+                    <section className="project-showcase__phase-custom-section" key={`${sectionIndex}-${section.heading}`}>
+                      {section.heading && <h4 className="project-showcase__phase-custom-heading">{section.heading}</h4>}
+                      {section.body && <p className="project-showcase__phase-custom-copy">{section.body}</p>}
+                    </section>
+                  ))}
               </article>
             )}
           </div>
@@ -557,7 +566,9 @@ const ProjectDetail = ({
         />
       )}
       <main
-        className={`project-showcase${previewMode ? " project-showcase--preview" : !isDesktopViewport ? " project-showcase--text-only" : ""}`}
+        id="main-content"
+        tabIndex={-1}
+        className={`route-main project-showcase${previewMode ? " project-showcase--preview" : !isDesktopViewport ? " project-showcase--text-only" : ""}`}
       >
         <div
           className={`project-showcase__backdrop${isMediaRevealed ? " is-media-revealed" : ""}`}
@@ -786,14 +797,15 @@ const ProjectDetail = ({
                 <section
                   className="project-showcase__custom-section"
                   key={`${index}-${section.heading}`}
+                  aria-labelledby={section.heading ? `project-detail-section-${index + 1}` : undefined}
                 >
                   {section.heading && (
-                    <h2 className="mb-4 text-2xl font-bold">
+                    <h2 id={`project-detail-section-${index + 1}`} className="project-showcase__custom-heading mb-4 text-2xl font-bold">
                       {section.heading}
                     </h2>
                   )}
                   {section.body && (
-                    <div className="max-w-4xl whitespace-pre-wrap text-base leading-8 text-muted-foreground sm:text-lg">
+                    <div className="project-showcase__custom-copy max-w-4xl whitespace-pre-wrap text-base leading-8 text-muted-foreground sm:text-lg">
                       {section.body}
                     </div>
                   )}

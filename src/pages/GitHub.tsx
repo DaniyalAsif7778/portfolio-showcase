@@ -6,17 +6,19 @@ import { fetchGitHubData } from '@/store/githubSlice';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SectionHeader from '@/components/SectionHeader';
-
-const GITHUB_USERNAME = 'DaniyalAsif7778';
+import { getGithubUsername, useSiteSettings } from '@/hooks/useSiteSettings';
 
 const GitHub = () => {
+  const { settings } = useSiteSettings();
+  const githubUsername = getGithubUsername(settings.github_url);
   const dispatch = useAppDispatch();
   const { profile, repos, loading, error } = useAppSelector((state) => state.github);
 
   useEffect(() => {
-    const request = dispatch(fetchGitHubData(GITHUB_USERNAME));
+    if (!githubUsername) return;
+    const request = dispatch(fetchGitHubData(githubUsername));
     return () => request.abort();
-  }, [dispatch]);
+  }, [dispatch, githubUsername]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -44,19 +46,17 @@ const GitHub = () => {
             </div>
           )}
 
-          {error && (
+          {(error || !githubUsername) && (
             <div className="text-center py-20">
-              <p className="text-destructive mb-4">{error}</p>
-              <button
-                onClick={() => dispatch(fetchGitHubData(GITHUB_USERNAME))}
+              <p className="text-destructive mb-4">{error || 'Add a valid GitHub profile URL in the admin homepage settings.'}</p>
+              {githubUsername && <button
+                onClick={() => dispatch(fetchGitHubData(githubUsername))}
                 className="text-primary hover:underline"
-              >
-                Try again
-              </button>
+              >Try again</button>}
             </div>
           )}
 
-          {profile && !loading && (
+          {profile && githubUsername && !loading && (
             <div className="max-w-5xl mx-auto">
               {/* Profile Card */}
               <motion.div

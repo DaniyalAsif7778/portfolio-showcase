@@ -50,11 +50,12 @@ export const adminCall = async (body: Record<string, unknown> | FormData) => {
   }
 };
 
-export const adminUpload = async (file: File): Promise<string> => {
-  const maxBytes = 20 * 1024 * 1024;
-  if (file.size > maxBytes) throw new Error('Image is too large. The maximum size is 20 MB.');
-  if (!/^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type)) {
-    throw new Error('Choose a PNG, JPG, WEBP, GIF, or AVIF image.');
+export const adminUpload = async (file: File, kind: 'image' | 'resume' = 'image'): Promise<string> => {
+  const isResume = kind === 'resume';
+  const maxBytes = isResume ? 10 * 1024 * 1024 : 20 * 1024 * 1024;
+  if (file.size > maxBytes) throw new Error(isResume ? 'Resume is too large. The maximum size is 10 MB.' : 'Image is too large. The maximum size is 20 MB.');
+  if (isResume ? file.type !== 'application/pdf' : !/^image\/(png|jpe?g|webp|gif|avif)$/.test(file.type)) {
+    throw new Error(isResume ? 'Choose a PDF resume.' : 'Choose a PNG, JPG, WEBP, GIF, or AVIF image.');
   }
 
   const signed = await adminCall({

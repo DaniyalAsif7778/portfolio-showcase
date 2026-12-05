@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 
 export type EducationEntry = {
   title: string;
@@ -23,6 +22,15 @@ export type AboutContent = {
   languages: string[];
 };
 
+export type SocialProfile = {
+  id: string;
+  platform: string;
+  name: string;
+  url: string;
+  description: string;
+  image_url: string;
+};
+
 export type SiteSettings = {
   profile_image: string | null;
   badge: string;
@@ -32,6 +40,8 @@ export type SiteSettings = {
   github_url: string;
   linkedin_url: string;
   linkedin_banner_url: string | null;
+  resume_url: string;
+  social_profiles: SocialProfile[];
   about: AboutContent;
   home_faqs: { question: string; answer: string }[];
   home_faqs_heading: string;
@@ -41,6 +51,15 @@ export type SiteSettings = {
 };
 
 export const linkedinProfileUrl = 'https://www.linkedin.com/in/daniyal-asif-25ba10332/';
+export const getGithubUsername = (profileUrl: string): string => {
+  try {
+    const url = new URL(profileUrl);
+    if (url.hostname !== 'github.com' && url.hostname !== 'www.github.com') return '';
+    return url.pathname.split('/').filter(Boolean)[0] || '';
+  } catch {
+    return '';
+  }
+};
 
 export const defaultAbout: AboutContent = {
   heading: 'About Me',
@@ -55,8 +74,8 @@ export const defaultAbout: AboutContent = {
   phone: '0312 1982877',
   educationTitle: 'Education',
   education: [
-    { title: 'Intermediate Computer Science (ICS)', school: 'Superior College Pindsultani', period: '' },
-    { title: 'Matric in Computer Science', school: 'SPIRIT SCHOOL Basal', period: '2023 to 2025' },
+    { title: 'Intermediate Computer Science (ICS)', school: 'Superior College Pindsultani', period: 'Jan 2023 to Jan 2027' },
+    { title: 'Matric in Computer Science', school: 'SPIRIT SCHOOL Basal', period: 'Jan 2021 to Jan 2023' },
   ],
   goalsTitle: 'Currently Exploring',
   goals: [
@@ -78,6 +97,8 @@ export const defaultSettings: SiteSettings = {
   github_url: 'https://github.com/DaniyalAsif7778',
   linkedin_url: linkedinProfileUrl,
   linkedin_banner_url: null,
+  resume_url: '/Daniyal_Asif_CV.pdf',
+  social_profiles: [],
   about: defaultAbout,
   home_faqs: [],
   home_faqs_heading: '',
@@ -95,6 +116,7 @@ export const useSiteSettings = () => {
     setLoading(true);
     setError(null);
     try {
+      const { supabase } = await import('@/integrations/supabase/client');
       const { data, error: queryError } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
       if (queryError) {
         setError(queryError.message);
@@ -122,6 +144,14 @@ export const useSiteSettings = () => {
         ...(row as unknown as SiteSettings),
         intro: typeof row.intro === 'string' && row.intro.trim() ? row.intro : defaultSettings.intro,
         tagline: typeof row.tagline === 'string' && row.tagline.trim() ? row.tagline : defaultSettings.tagline,
+        resume_url: typeof row.resume_url === 'string' && row.resume_url.trim() ? row.resume_url : defaultSettings.resume_url,
+        social_profiles: Array.isArray(row.social_profiles)
+          ? row.social_profiles.filter((item): item is SocialProfile => Boolean(
+            item && typeof item.id === 'string' && typeof item.platform === 'string' &&
+            typeof item.name === 'string' && typeof item.url === 'string' &&
+            typeof item.description === 'string' && typeof item.image_url === 'string',
+          ))
+          : [],
         about,
         home_faqs: Array.isArray(row.home_faqs) ? row.home_faqs.filter((item): item is { question: string; answer: string } => Boolean(item && typeof item.question === 'string' && typeof item.answer === 'string')) : [],
       });
@@ -134,13 +164,22 @@ export const useSiteSettings = () => {
 
   useEffect(() => {
     void reload();
-    const settingsUpdates = supabase
-      .channel('site-settings-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings', filter: 'id=eq.1' }, () => {
-        void reload();
-      })
-      .subscribe();
-    return () => { void supabase.removeChannel(settingsUpdates); };
+    let active = true;
+    let removeChannel: (() => void) | undefined;
+    void import('@/integrations/supabase/client').then(({ supabase }) => {
+      if (!active) return;
+      const settingsUpdates = supabase
+        .channel('site-settings-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings', filter: 'id=eq.1' }, () => {
+          void reload();
+        })
+        .subscribe();
+      removeChannel = () => { void supabase.removeChannel(settingsUpdates); };
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+      removeChannel?.();
+    };
   }, [reload]);
 
   return { settings, loading, reload, error };

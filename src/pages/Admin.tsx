@@ -11,9 +11,12 @@ import {
   Star,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  ChevronDown,
   FolderOpen,
   House,
   UserRound,
+  Share2,
   Wrench,
   ExternalLink,
   LogOut,
@@ -35,6 +38,7 @@ import {
 import AdminSkills from "@/components/admin/AdminSkills";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminAbout from "@/components/admin/AdminAbout";
+import AdminProfiles from "@/components/admin/AdminProfiles";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +76,8 @@ type Project = {
 
 type ProjectFaq = { question: string; answer: string };
 type ProjectSection = { heading: string; body: string };
-type ProjectPhase = { title: string; summary: string; detail: string; detail_heading: string; focus: string[]; focus_heading: string; outcome: string; outcome_heading: string };
+type ProjectPhaseSection = { heading: string; body: string };
+type ProjectPhase = { title: string; summary: string; detail: string; detail_heading: string; focus: string[]; focus_heading: string; outcome: string; outcome_heading: string; sections: ProjectPhaseSection[] };
 type ProjectDetailContent = { labels: Record<string, string>; sections: ProjectSection[]; timeline: ProjectPhase[]; faqs: ProjectFaq[] };
 
 const detailLabelFields = [
@@ -92,7 +97,7 @@ const normalizeDetailContent = (value: Record<string, unknown> | null): ProjectD
   return {
     labels: Object.fromEntries(Object.entries(labels).filter(([, v]) => typeof v === "string")) as Record<string, string>,
     sections: Array.isArray(content.sections) ? content.sections.map((item) => ({ heading: String(item?.heading || ""), body: String(item?.body || "") })) : [],
-    timeline: Array.isArray(content.timeline) ? content.timeline.map((item) => ({ title: String(item?.title || ""), summary: String(item?.summary || ""), detail: String(item?.detail || ""), detail_heading: String(item?.detail_heading || ""), focus: Array.isArray(item?.focus) ? item.focus.map(String) : [], focus_heading: String(item?.focus_heading || ""), outcome: String(item?.outcome || ""), outcome_heading: String(item?.outcome_heading || "") })) : [],
+    timeline: Array.isArray(content.timeline) ? content.timeline.map((item) => ({ title: String(item?.title || ""), summary: String(item?.summary || ""), detail: String(item?.detail || ""), detail_heading: String(item?.detail_heading || ""), focus: Array.isArray(item?.focus) ? item.focus.map(String) : [], focus_heading: String(item?.focus_heading || ""), outcome: String(item?.outcome || ""), outcome_heading: String(item?.outcome_heading || ""), sections: Array.isArray(item?.sections) ? item.sections.map((section) => ({ heading: String(section?.heading || ""), body: String(section?.body || "") })) : [] })) : [],
     faqs: Array.isArray(content.faqs) ? content.faqs.map((item) => ({ question: String(item?.question || ""), answer: String(item?.answer || "") })) : [],
   };
 };
@@ -137,7 +142,7 @@ const Admin = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
-  const [tab, setTab] = useState<"projects" | "skills" | "homepage" | "about">(
+  const [tab, setTab] = useState<"projects" | "skills" | "homepage" | "about" | "profiles">(
     "projects",
   );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -395,6 +400,40 @@ const Admin = () => {
     setForm({ ...form, existingImages: imgs });
   };
 
+  const moveDetailSection = (index: number, direction: -1 | 1) => {
+    setForm((current) => {
+      const sections = [...current.detailContent.sections];
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= sections.length) return current;
+      [sections[index], sections[nextIndex]] = [sections[nextIndex], sections[index]];
+      return { ...current, detailContent: { ...current.detailContent, sections } };
+    });
+  };
+
+  const moveTimelinePhase = (index: number, direction: -1 | 1) => {
+    setForm((current) => {
+      const timeline = [...current.detailContent.timeline];
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= timeline.length) return current;
+      [timeline[index], timeline[nextIndex]] = [timeline[nextIndex], timeline[index]];
+      return { ...current, detailContent: { ...current.detailContent, timeline } };
+    });
+  };
+
+  const movePhaseSection = (phaseIndex: number, sectionIndex: number, direction: -1 | 1) => {
+    setForm((current) => {
+      const timeline = current.detailContent.timeline.map((phase, index) => {
+        if (index !== phaseIndex) return phase;
+        const sections = [...phase.sections];
+        const nextIndex = sectionIndex + direction;
+        if (nextIndex < 0 || nextIndex >= sections.length) return phase;
+        [sections[sectionIndex], sections[nextIndex]] = [sections[nextIndex], sections[sectionIndex]];
+        return { ...phase, sections };
+      });
+      return { ...current, detailContent: { ...current.detailContent, timeline } };
+    });
+  };
+
   const makeMain = (index: number) => {
     const imgs = [...form.existingImages];
     const [img] = imgs.splice(index, 1);
@@ -452,7 +491,7 @@ const Admin = () => {
       const detail_content = {
         labels: Object.fromEntries(Object.entries(form.detailContent.labels).map(([key, value]) => [key, value.trim()]).filter(([, value]) => value)),
         sections: form.detailContent.sections.filter((item) => item.heading.trim() || item.body.trim()),
-        timeline: form.detailContent.timeline.filter((item) => item.title.trim()).map((item) => ({ ...item, focus: item.focus.map((focus) => focus.trim()).filter(Boolean) })),
+        timeline: form.detailContent.timeline.filter((item) => item.title.trim()).map((item) => ({ ...item, focus: item.focus.map((focus) => focus.trim()).filter(Boolean), sections: item.sections.filter((section) => section.heading.trim() || section.body.trim()) })),
         faqs: form.detailContent.faqs.filter((item) => item.question.trim() && item.answer.trim()),
       };
       const projectSlug = form.slug || generateSlug(form.title);
@@ -509,16 +548,16 @@ const Admin = () => {
   if (!authenticated) {
     if (checkingSession) {
       return (
-        <div className="min-h-screen bg-background flex items-center justify-center">
+        <main id="main-content" className="route-main min-h-screen bg-background flex items-center justify-center" tabIndex={-1}>
           <Loader2
             className="h-6 w-6 animate-spin text-primary"
             aria-label="Checking admin session"
           />
-        </div>
+        </main>
       );
     }
     return (
-      <div className="admin-login-page">
+      <main id="main-content" className="route-main admin-login-page" tabIndex={-1}>
         <AdminThemeToggle className="admin-login-theme" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -532,9 +571,9 @@ const Admin = () => {
               <p className="admin-brand-caption">Content management</p>
             </div>
           </div>
-          <h2 className="text-2xl font-display font-bold mb-2 text-center text-foreground">
+          <h1 className="text-2xl font-display font-bold mb-2 text-center text-foreground">
             Welcome back
-          </h2>
+          </h1>
           <p className="mb-6 text-center text-sm text-muted-foreground">
             Sign in to manage the content shown on your public portfolio.
           </p>
@@ -587,7 +626,7 @@ const Admin = () => {
             </Button>
           </form>
         </motion.div>
-      </div>
+      </main>
     );
   }
 
@@ -616,6 +655,12 @@ const Admin = () => {
         label: "About",
         icon: UserRound,
         detail: "Story and contact details",
+      },
+      {
+        key: "profiles",
+        label: "Profiles",
+        icon: Share2,
+        detail: "Public social and professional profiles",
       },
     ] as const;
     const activePage = navItems.find((item) => item.key === tab)!;
@@ -705,7 +750,7 @@ const Admin = () => {
               </Button>
             </div>
           </header>
-          <main className="admin-content">
+          <main id="main-content" className="route-main admin-content" tabIndex={-1}>
             <section className="admin-page-intro">
               <p className="eyebrow">Portfolio content</p>
               <h1>{activePage.label}</h1>
@@ -717,6 +762,8 @@ const Admin = () => {
 
             {tab === "homepage" ? (
               <AdminHome />
+            ) : tab === "profiles" ? (
+              <AdminProfiles />
             ) : tab === "about" ? (
               <AdminAbout />
             ) : tab === "skills" ? (
@@ -863,7 +910,7 @@ const Admin = () => {
           </a>
           <AdminThemeToggle />
         </header>
-        <main className="admin-content">
+        <main id="main-content" className="route-main admin-content" tabIndex={-1}>
           <section className="admin-page-intro">
             <p className="eyebrow">Project content</p>
             <h1>{editingId ? "Edit project" : "Add a project"}</h1>
@@ -932,19 +979,34 @@ const Admin = () => {
                 <details className="admin-editor-subsection">
                   <summary>Story sections <span>{form.detailContent.sections.length} added</span></summary>
                 <div className="space-y-3">
-                  <div><h3 className="font-medium">Project detail sections</h3><p className="text-xs text-muted-foreground">Add as many sections as you need; empty sections are skipped on the public page.</p></div>
-                  {form.detailContent.sections.map((section, index) => <div key={index} className="admin-project-entry grid gap-3"><div className="flex gap-2"><label className="min-w-0 flex-1 space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} heading`} description="Heading visitors see above this section's explanation." /><Input aria-label={`Section ${index + 1} heading`} placeholder="e.g. The challenge" value={section.heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, heading: e.target.value } : item) } }))} /></label><Button type="button" variant="ghost" size="icon" aria-label={`Remove section ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button></div><label className="space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} explanation`} description="Write the paragraphs that explain the feature, decision, or result. Leave blank to hide this section." /><Textarea aria-label={`Section ${index + 1} body`} placeholder="Explain the feature or project decision..." rows={3} value={section.body} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, body: e.target.value } : item) } }))} /></label></div>)}
-                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: [...f.detailContent.sections, { heading: "", body: "" }] } }))}><Plus size={16} className="mr-2" />Add section</Button>
+                  <div><h3 className="font-medium">Project detail sections</h3><p className="text-xs text-muted-foreground">Create any sections you need. Use the arrows to set their order; they appear in this order after the timeline. Empty sections are skipped.</p></div>
+                  {form.detailContent.sections.map((section, index) => <div key={index} className="admin-project-entry admin-project-detail-section grid gap-3">
+                    <div className="admin-project-detail-section__toolbar">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Section {String(index + 1).padStart(2, '0')} <span className="font-normal normal-case tracking-normal">of {form.detailContent.sections.length}</span></span>
+                      <div className="flex items-center gap-1">
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Move section ${index + 1} up`} disabled={index === 0} onClick={() => moveDetailSection(index, -1)}><ChevronUp size={16} /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Move section ${index + 1} down`} disabled={index === form.detailContent.sections.length - 1} onClick={() => moveDetailSection(index, 1)}><ChevronDown size={16} /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove section ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button>
+                      </div>
+                    </div>
+                    <label className="min-w-0 space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} heading`} description="Use any heading that fits this part of your project story." /><Input aria-label={`Section ${index + 1} heading`} placeholder="Write your own section heading" value={section.heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, heading: e.target.value } : item) } }))} /></label>
+                    <label className="space-y-1 text-sm"><FieldLabel label={`Section ${index + 1} content`} description="Write freely. Separate paragraphs with a blank line." /><Textarea aria-label={`Section ${index + 1} content`} placeholder="Add the details for this section..." rows={4} value={section.body} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: f.detailContent.sections.map((item, i) => i === index ? { ...item, body: e.target.value } : item) } }))} /></label>
+                  </div>)}
+                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, sections: [...f.detailContent.sections, { heading: "", body: "" }] } }))}><Plus size={16} className="mr-2" />Add custom section</Button>
                 </div>
                 </details>
                 <details className="admin-editor-subsection">
                   <summary>Project timeline <span>{form.detailContent.timeline.length} phases</span></summary>
                 <div className="space-y-3">
                   <div><h3 className="font-medium">Project timeline</h3><p className="text-xs text-muted-foreground">Each phase becomes a point visitors can select to read its details.</p></div>
-                  {form.detailContent.timeline.map((phase, index) => <div key={index} className="admin-project-entry space-y-4">
-                    <div className="flex gap-2">
+                  {form.detailContent.timeline.map((phase, index) => <div key={index} className="admin-project-entry admin-project-timeline-phase space-y-4">
+                    <div className="admin-project-detail-section__toolbar">
                       <label className="min-w-0 flex-1 space-y-1 text-sm"><FieldLabel label={`Phase ${index + 1} title`} description="Short name displayed beside this point on the project timeline." /><Input aria-label={`Phase ${index + 1} title`} placeholder="e.g. Planning" value={phase.title} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, title: e.target.value } : item) } }))} /></label>
+                      <div className="flex items-center gap-1">
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Move phase ${index + 1} up`} disabled={index === 0} onClick={() => moveTimelinePhase(index, -1)}><ChevronUp size={16} /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Move phase ${index + 1} down`} disabled={index === form.detailContent.timeline.length - 1} onClick={() => moveTimelinePhase(index, 1)}><ChevronDown size={16} /></Button>
                       <Button type="button" variant="ghost" size="icon" aria-label={`Remove phase ${index + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.filter((_, i) => i !== index) } }))}><Trash2 size={16} /></Button>
+                      </div>
                     </div>
                     <label className="block space-y-1 text-sm"><FieldLabel label="One-line summary" description="Short sentence shown when this timeline phase is selected." /><Input placeholder="Summarize this phase" aria-label={`Phase ${index + 1} summary`} value={phase.summary} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, summary: e.target.value } : item) } }))} /></label>
                     <label className="block space-y-1 text-sm"><FieldLabel label="Explanation heading" description="Custom heading above this phase's explanation. Leave empty to use the shared default." /><Input aria-label={`Phase ${index + 1} explanation heading`} placeholder="Details" value={phase.detail_heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, detail_heading: e.target.value } : item) } }))} /></label>
@@ -953,8 +1015,24 @@ const Admin = () => {
                     <label className="block space-y-1 text-sm"><FieldLabel label="Focus points" description="Add one short point per line. Each line is displayed as a separate item." /><Textarea placeholder="One focus point per line" aria-label={`Phase ${index + 1} focus points`} value={phase.focus.join("\n")} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, focus: e.target.value.split("\n") } : item) } }))} /></label>
                     <label className="block space-y-1 text-sm"><FieldLabel label="Outcome heading" description="Custom heading above this phase's outcome. Leave empty to use the shared default." /><Input aria-label={`Phase ${index + 1} outcome heading`} placeholder="Outcome" value={phase.outcome_heading} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, outcome_heading: e.target.value } : item) } }))} /></label>
                     <label className="block space-y-1 text-sm"><FieldLabel label="Outcome" description="The result or impact of this phase." /><Textarea placeholder="Describe the outcome" aria-label={`Phase ${index + 1} outcome`} value={phase.outcome} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, outcome: e.target.value } : item) } }))} /></label>
+                    <div className="admin-phase-custom-sections">
+                      <div className="admin-phase-custom-sections__heading"><strong>Custom sections in this phase</strong><span>Add any headings and content, then reorder them.</span></div>
+                      {phase.sections.map((section, sectionIndex) => <div key={sectionIndex} className="admin-phase-custom-section">
+                        <div className="admin-project-detail-section__toolbar">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Phase {index + 1} · section {sectionIndex + 1} of {phase.sections.length}</span>
+                          <div className="flex items-center gap-1">
+                            <Button type="button" variant="ghost" size="icon" aria-label={`Move phase ${index + 1} custom section ${sectionIndex + 1} up`} disabled={sectionIndex === 0} onClick={() => movePhaseSection(index, sectionIndex, -1)}><ChevronUp size={16} /></Button>
+                            <Button type="button" variant="ghost" size="icon" aria-label={`Move phase ${index + 1} custom section ${sectionIndex + 1} down`} disabled={sectionIndex === phase.sections.length - 1} onClick={() => movePhaseSection(index, sectionIndex, 1)}><ChevronDown size={16} /></Button>
+                            <Button type="button" variant="ghost" size="icon" aria-label={`Remove phase ${index + 1} custom section ${sectionIndex + 1}`} onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, sections: item.sections.filter((_, j) => j !== sectionIndex) } : item) } }))}><Trash2 size={16} /></Button>
+                          </div>
+                        </div>
+                        <label className="block space-y-1 text-sm"><FieldLabel label={`Phase ${index + 1} section ${sectionIndex + 1} heading`} description="Choose any heading for this part of the phase." /><Input value={section.heading} aria-label={`Phase ${index + 1} custom section ${sectionIndex + 1} heading`} placeholder="Write your own heading" onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, sections: item.sections.map((entry, j) => j === sectionIndex ? { ...entry, heading: e.target.value } : entry) } : item) } }))} /></label>
+                        <label className="block space-y-1 text-sm"><FieldLabel label={`Phase ${index + 1} section ${sectionIndex + 1} content`} description="Write freely. Separate paragraphs with a blank line." /><Textarea value={section.body} aria-label={`Phase ${index + 1} custom section ${sectionIndex + 1} content`} placeholder="Add the details for this section..." rows={3} onChange={(e) => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, sections: item.sections.map((entry, j) => j === sectionIndex ? { ...entry, body: e.target.value } : entry) } : item) } }))} /></label>
+                      </div>)}
+                      <Button type="button" variant="outline" size="sm" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: f.detailContent.timeline.map((item, i) => i === index ? { ...item, sections: [...item.sections, { heading: "", body: "" }] } : item) } }))}><Plus size={15} className="mr-2" />Add custom section to phase</Button>
+                    </div>
                   </div>)}
-                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: [...f.detailContent.timeline, { title: "", summary: "", detail: "", detail_heading: "", focus: [], focus_heading: "", outcome: "", outcome_heading: "" }] } }))}><Plus size={16} className="mr-2" />Add timeline phase</Button>
+                  <Button type="button" variant="outline" onClick={() => setForm((f) => ({ ...f, detailContent: { ...f.detailContent, timeline: [...f.detailContent.timeline, { title: "", summary: "", detail: "", detail_heading: "", focus: [], focus_heading: "", outcome: "", outcome_heading: "", sections: [] }] } }))}><Plus size={16} className="mr-2" />Add timeline phase</Button>
                 </div>
                 </details>
                 <details className="admin-editor-subsection">
