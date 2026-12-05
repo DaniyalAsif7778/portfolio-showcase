@@ -881,7 +881,7 @@ section[id] { scroll-margin-top: 88px; }
 .home-hero__title { width: 100%; min-width: 0; max-width: 100%; margin: 0; color: hsl(var(--foreground)); font: 400 clamp(1.1rem,6.1vw,6.2rem)/1.08 Georgia,'Times New Roman',serif; letter-spacing: -.065em; text-align: center; text-transform: none; white-space: nowrap; }
 .home-hero__title span,.home-hero__title em { display: inline; }
 .home-hero__title em { color: var(--hero-warm); font-style: italic; font-weight: 400; }
-.home-hero__copy { width: min(100%,58ch); max-width: 58ch; min-width: 0; text-align: center; }
+.home-hero__copy { width: min(100%,58ch); max-width: 58ch; min-width: 0; text-align: center; transform: translateY(-clamp(10px,1.4vh,16px)); }
 .home-hero__intro { margin: 0; color: color-mix(in srgb,hsl(var(--foreground)) 62%,hsl(var(--muted-foreground))); font-size: clamp(.84rem,1vw,.96rem); line-height: 1.65; }
 .home-hero__tagline { margin: 12px 0 0; color: hsl(var(--muted-foreground)); font: 10px/1.6 'DM Mono',monospace; letter-spacing: .12em; text-transform: uppercase; }
 .home-hero__actions { display: flex; width: min(100%,1500px); flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; margin: auto auto 0; }
