@@ -4,12 +4,12 @@ import { defaultAbout, defaultSettings, useSiteSettings } from './useSiteSetting
 
 const { maybeSingle, channelHandlers } = vi.hoisted(() => ({ maybeSingle: vi.fn(), channelHandlers: [] as Array<() => void> }));
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
+vi.mock('@/lib/loadSupabaseClient', () => ({
+  loadSupabaseClient: async () => ({ supabase: {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
-    channel: () => { const channel = { on: (_event: unknown, _filter: unknown, handler: () => void) => { channelHandlers.push(handler); return channel; }, subscribe: () => channel }; return channel; },
+    channel: vi.fn(() => { const channel = { on: (_event: unknown, _filter: unknown, handler: () => void) => { channelHandlers.push(handler); return channel; }, subscribe: () => channel }; return channel; }),
     removeChannel: vi.fn(),
-  },
+  } }),
 }));
 
 describe('useSiteSettings', () => {
@@ -66,6 +66,7 @@ describe('useSiteSettings', () => {
     maybeSingle.mockResolvedValueOnce({ data: { name: 'Updated content', home_faqs: [] }, error: null });
     const { result } = renderHook(() => useSiteSettings());
     await waitFor(() => expect(result.current.settings.name).toBe('Old content'));
+    await waitFor(() => expect(channelHandlers).toHaveLength(1));
 
     act(() => channelHandlers[0]?.());
     await waitFor(() => expect(result.current.settings.name).toBe('Updated content'));

@@ -74,8 +74,9 @@ describe('Contact page', () => {
   });
 
   it('reports oversized attachments inline and clears the error for a valid file', () => {
-    render(<Contact />);
-    const input = screen.getByLabelText(/attachment/i) as HTMLInputElement;
+    const { container } = render(<Contact />);
+    const input = container.querySelector<HTMLInputElement>('#attachment');
+    expect(input).not.toBeNull();
     const oversized = new File(['x'], 'large.pdf', { type: 'application/pdf' });
     Object.defineProperty(oversized, 'size', { value: 5 * 1024 * 1024 + 1 });
     fireEvent.change(input, { target: { files: [oversized] } });

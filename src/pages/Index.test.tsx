@@ -3,23 +3,23 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Index from './Index';
 
-const { horizontalTo, projects } = vi.hoisted(() => ({
+const { horizontalTo } = vi.hoisted(() => ({
   horizontalTo: vi.fn(),
-  projects: [
+}));
+
+vi.mock('@/lib/loadSupabaseClient', () => {
+  const data = [
     { title: 'Project One', description: 'First project', tech_stack: ['React'], slug: 'one', images: [], video_url: null },
     { title: 'Project Two', description: 'Second project', tech_stack: ['Node'], slug: 'two', images: [], video_url: null },
     { title: 'Project Three', description: 'Third project', tech_stack: ['MongoDB'], slug: 'three', images: [], video_url: null },
-  ],
-}));
-
-vi.mock('@/integrations/supabase/client', () => {
+  ];
   const query = {
     select: () => query,
     order: () => query,
-    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: projects, error: null }).then(resolve),
+    then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve, reject),
   };
   const channel = { on: () => channel, subscribe: () => channel };
-  return { supabase: { from: () => query, channel: () => channel, removeChannel: vi.fn() } };
+  return { loadSupabaseClient: async () => ({ supabase: { from: () => query, channel: () => channel, removeChannel: vi.fn() } }) };
 });
 vi.mock('@/hooks/useSiteSettings', () => ({
   defaultAbout: { location: 'Islamabad, Pakistan', paragraphs: ['About Daniyal'], education: [], goals: [], languages: [] },

@@ -14,6 +14,7 @@ import ProjectVideoPreview from "@/components/ProjectVideoPreview";
 import { defaultAbout, useSiteSettings } from "@/hooks/useSiteSettings";
 import { useSkills } from "@/hooks/useSkills";
 import { withCurrentProjectContent } from "@/lib/featuredProjectContent";
+import { loadSupabaseClient } from "@/lib/loadSupabaseClient";
 import { getProjectImageProps } from "@/lib/projectImageSources";
 import { getYouTubeThumbnailUrl } from "@/lib/projectVideo";
 import { loadGsapRuntime } from "@/lib/gsapRuntime";
@@ -67,7 +68,7 @@ const Index = () => {
   useEffect(() => {
     let active = true;
     const loadProjects = async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
+      const { supabase } = await loadSupabaseClient();
       const result = await supabase
         .from("projects")
         .select(
@@ -117,7 +118,7 @@ const Index = () => {
       }
     };
     let removeProjectChannel: (() => void) | undefined;
-    void import("@/integrations/supabase/client").then(({ supabase }) => {
+    void loadSupabaseClient().then(({ supabase }) => {
       if (!active) return;
       const projectUpdates = supabase
         .channel("home-projects-live")

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { loadSupabaseClient } from '@/lib/loadSupabaseClient';
 
 export type EducationEntry = {
   title: string;
@@ -116,7 +117,7 @@ export const useSiteSettings = () => {
     setLoading(true);
     setError(null);
     try {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await loadSupabaseClient();
       const { data, error: queryError } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle();
       if (queryError) {
         setError(queryError.message);
@@ -166,7 +167,7 @@ export const useSiteSettings = () => {
     void reload();
     let active = true;
     let removeChannel: (() => void) | undefined;
-    void import('@/integrations/supabase/client').then(({ supabase }) => {
+    void loadSupabaseClient().then(({ supabase }) => {
       if (!active) return;
       const settingsUpdates = supabase
         .channel('site-settings-live')
