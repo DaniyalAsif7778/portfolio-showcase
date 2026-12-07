@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
   ArrowUpRight,
   Github,
   Linkedin,
@@ -46,6 +45,7 @@ const Index = () => {
   const [activeProject, setActiveProject] = useState(0);
   const [projectDeckPinned, setProjectDeckPinned] = useState(false);
   const about = { ...defaultAbout, ...settings.about };
+  const homepageDescription = `${settings.name} is a MERN Stack Developer in ${about.location || "Pakistan"}, building full-stack applications with React, Node.js, Express.js, and MongoDB.`;
   const contactHeading = (settings.home_contact_heading ?? "Have a good idea? Let’s make it real.")
     .replace(/\s+/g, " ")
     .trim();
@@ -380,8 +380,8 @@ const Index = () => {
   return (
     <div ref={pageRef} className="min-h-screen bg-background">
       <SEO
-        title="Daniyal Asif | MERN Stack Developer Portfolio"
-        description="Daniyal Asif is a MERN Stack Developer in Islamabad, Pakistan, building full stack web applications with MongoDB, Express.js, React, and Node.js. Explore selected projects, technical skills, and contact details."
+        title={`${settings.name} | MERN Stack Developer in ${about.location || "Pakistan"}`}
+        description={homepageDescription}
         image="/portfolio-og.png"
         path="/"
         structuredData={{
@@ -413,6 +413,7 @@ const Index = () => {
         <section
           id="home"
           className="home-hero scroll-mt-24"
+          data-feedback-hide
           aria-labelledby="hero-title"
         >
           <div id="top" className="home-hero__stage">
@@ -429,21 +430,18 @@ const Index = () => {
               >
                 <span>MERN Stack</span> <em>Developer</em>
               </h1>
-              <div className="home-hero__copy">
-                <p className="home-hero__intro">{settings.intro}</p>
-                <p className="home-hero__tagline">{settings.tagline}</p>
-              </div>
+              <p className="home-hero__tagline">{settings.tagline}</p>
             </div>
             <div className="home-hero__actions">
               <Link to="/contact" className="home-hero__primary-action">
-                Hire me <ArrowUpRight size={16} />
+                Hire me
               </Link>
               <a
                 href={settings.resume_url || '/Daniyal_Asif_CV.pdf'}
                 download
                 className="home-hero__secondary-action"
               >
-                Download CV <ArrowDown size={15} />
+                Download CV
               </a>
             </div>
           </div>
@@ -473,13 +471,15 @@ const Index = () => {
                   key={category}
                 >
                   <p className="eyebrow mb-5"> {category}</p>
-                  <ul>
-                    {homepageSkills
-                      .filter((skill) => skill.category === category)
-                      .map((skill) => (
-                        <li key={skill.id}>{skill.name}</li>
-                      ))}
-                  </ul>
+                  <div className="skill-group__marquee">
+                    <ul className="skill-group__marquee-track">
+                      {homepageSkills
+                        .filter((skill) => skill.category === category)
+                        .map((skill) => (
+                          <li key={skill.id}>{skill.name}</li>
+                        ))}
+                    </ul>
+                  </div>
                 </article>
               ))}
             </div>
@@ -567,9 +567,6 @@ const Index = () => {
                             isActive={!projectDeckPinned || activeProject === index}
                           />
                         )}
-                        <span className="project-art-caption">
-                          PROJECT PREVIEW
-                        </span>
                       </div>
                       <div className="project-slide-copy">
                         <span className="eyebrow project-slide-type">

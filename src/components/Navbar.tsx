@@ -164,7 +164,7 @@ const Navbar = ({ projectMediaVisible = false }: { projectMediaVisible?: boolean
       <div className="container flex min-h-[76px] items-center justify-between">
         <Link to="/#top" aria-label={`${settings.name}, home`} onClick={(event) => handleSectionLink(event, '/#top')} className="flex items-center gap-3">
           <span className="site-mark">DA</span>
-          <span><span className="block font-semibold leading-tight tracking-tight">{settings.name}</span><span className="eyebrow mt-1 block text-[9px]">{settings.badge}</span></span>
+          <span className="eyebrow text-[9px]">{settings.badge}</span>
         </Link>
         <div className="flex items-center gap-7">
           {navItems.map((item) => item.section ? <Link key={item.path} to={item.path} onClick={(event) => handleSectionLink(event, item.path)} className="nav-link text-[13px] font-medium">{item.label}</Link> : <RouterNavLink key={item.path} to={item.path} className={({ isActive }) => `nav-link text-[13px] font-medium ${isActive ? 'active' : ''}`}>{item.label}</RouterNavLink>)}
@@ -179,7 +179,6 @@ const Navbar = ({ projectMediaVisible = false }: { projectMediaVisible?: boolean
         <Link to="/#top" onClick={(event) => handleSectionLink(event, '/#top')} className="mobile-nav-identity">
           <span className="site-mark mobile-nav-mark" aria-hidden="true">DA</span>
           <span className="mobile-nav-copy">
-            <strong>{settings.name}</strong>
             <span>{settings.badge}</span>
           </span>
         </Link>

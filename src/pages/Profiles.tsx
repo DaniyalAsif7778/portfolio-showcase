@@ -21,12 +21,12 @@ const Profiles = () => {
 
   return (
     <div className="profile-page min-h-screen bg-background">
-      <SEO title="Developer Profiles" description={'Find ' + settings.name + ' on GitHub and LinkedIn. Browse recent repositories, open-source work, and professional profile details.'} path="/profiles" />
+      <SEO title="GitHub & Developer Profiles | Daniyal Asif" description={`${settings.name} is a MERN Stack Developer in ${settings.about.location || 'Pakistan'}. Explore GitHub repositories, React and Node.js projects, and professional profiles.`} path="/profiles" />
       <Navbar />
       <main id="main-content" className="route-main container profile-main" tabIndex={-1}>
-        <header className="profile-page-heading">
+        <header data-feedback-hide className="profile-page-heading">
           <p className="eyebrow">Beyond the portfolio / 05</p>
-          <h1>Find me<br /><em>out there.</em></h1>
+          <h1>Developer<br /><em>profiles.</em></h1>
           <p>Live work, open-source projects, and a place to connect.</p>
         </header>
 

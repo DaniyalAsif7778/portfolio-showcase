@@ -20,6 +20,7 @@ const FeedbackWidget = () => {
   const [status, setStatus] = useState<FeedbackStatus>("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const [footerVisible, setFooterVisible] = useState(false);
+  const [pageHeroVisible, setPageHeroVisible] = useState(false);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const formStartedRef = useRef(false);
 
@@ -35,8 +36,38 @@ const FeedbackWidget = () => {
   }, [pathname]);
 
   useEffect(() => {
-    if (footerVisible) setIsOpen(false);
-  }, [footerVisible]);
+    setPageHeroVisible(false);
+    if (!("IntersectionObserver" in window)) return;
+
+    let intersectionObserver: IntersectionObserver | undefined;
+    let mutationObserver: MutationObserver | undefined;
+    const observePageHero = () => {
+      const hero = document.querySelector("[data-feedback-hide]");
+      if (!hero) return false;
+
+      intersectionObserver = new IntersectionObserver(([entry]) => {
+        setPageHeroVisible(entry.isIntersecting);
+      });
+      intersectionObserver.observe(hero);
+      return true;
+    };
+
+    if (!observePageHero() && "MutationObserver" in window) {
+      mutationObserver = new MutationObserver(() => {
+        if (observePageHero()) mutationObserver?.disconnect();
+      });
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    return () => {
+      intersectionObserver?.disconnect();
+      mutationObserver?.disconnect();
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (footerVisible || pageHeroVisible) setIsOpen(false);
+  }, [footerVisible, pageHeroVisible]);
 
   useEffect(() => {
     setIsOpen(false);
@@ -108,7 +139,7 @@ const FeedbackWidget = () => {
   };
 
   return (
-    <div className={`feedback-widget${isOpen ? " is-open" : ""}${footerVisible ? " is-footer-visible" : ""}`} aria-hidden={footerVisible}>
+    <div className={`feedback-widget${isOpen ? " is-open" : ""}${footerVisible ? " is-footer-visible" : ""}${pageHeroVisible ? " is-hero-visible" : ""}`} aria-hidden={footerVisible || pageHeroVisible}>
       {isOpen && (
         <section id="feedback-panel" className="feedback-panel" role="region" aria-labelledby="feedback-title" aria-describedby="feedback-context">
           <header className="feedback-panel__header">
@@ -172,7 +203,7 @@ const FeedbackWidget = () => {
         aria-expanded={isOpen}
         aria-controls="feedback-panel"
         aria-label={isOpen ? "Close feedback" : "Give feedback"}
-        tabIndex={footerVisible ? -1 : 0}
+        tabIndex={footerVisible || pageHeroVisible ? -1 : 0}
         onClick={() => setIsOpen((open) => {
           if (!open) {
             formStartedRef.current = false;

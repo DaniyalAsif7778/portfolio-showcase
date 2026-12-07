@@ -38,6 +38,7 @@ const GitHub = () => {
             as="h1"
             title="GitHub"
             subtitle="My GitHub profile and recent repositories"
+            hideFeedbackOnView
           />
 
           {loading && (

@@ -10,8 +10,10 @@ const Terms = () => (
     <Navbar />
     <main id="main-content" className="route-main pt-8 pb-16" tabIndex={-1}>
       <section className="container mx-auto px-6 py-16 max-w-3xl">
-        <h1 className="text-4xl font-display font-bold mb-3">Terms and Conditions</h1>
-        <p className="text-muted-foreground text-sm mb-10">Last updated: {lastUpdated}</p>
+        <header data-feedback-hide>
+          <h1 className="text-4xl font-display font-bold mb-3">Terms and Conditions</h1>
+          <p className="text-muted-foreground text-sm mb-10">Last updated: {lastUpdated}</p>
+        </header>
 
         <div className="space-y-8 text-muted-foreground leading-relaxed">
           <div>

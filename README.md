@@ -75,9 +75,32 @@ repository. Keep those entries and their representative queries aligned with
 the current published resources; do not list private projects or claim the
 portfolio exposes an agent, API, or executable tool.
 
-Client-side page titles, descriptions, canonical links, social sharing tags, and route-specific structured data are managed by `src/components/SEO.tsx`. The production build also writes useful initial HTML for the homepage, profiles, contact, privacy, terms, and each public project page. The homepage shell contains the profile introduction, category-grouped skills, and selected project descriptions; project pages contain a heading, description, technologies, screenshot and links. The build uses current public Supabase content when available and falls back to committed copy.
+Client-side page titles, descriptions, canonical links, social sharing tags, and route-specific structured data are managed by `src/components/SEO.tsx`. The production build also writes useful initial HTML for the homepage, profiles, contact, privacy, terms, and each public project page. The homepage shell contains the visible hero role and tagline, category-grouped skills, and selected project descriptions; project pages contain a heading, description, technologies, screenshot and links. The build uses current public Supabase content when available and falls back to committed copy.
 
-The default Open Graph and Twitter preview uses `public/portfolio-og.png`, a 1200 × 630 desktop capture of the portfolio. Project detail routes use their project image when available. The relevant keyword plan and its 20-phrase, two-device tracking scope are documented in `SEO_KEYWORD_PLAN.md`; phrases should appear only where they truthfully describe visible content.
+The default Open Graph and Twitter preview uses `public/portfolio-og.png`, a 1200 × 630 desktop capture of the portfolio. Project detail routes use their project image when available. `SEO_KEYWORD_PLAN.md` documents 32 relevance-based phrases and a two-device tracking scope; these are research targets, not volume or ranking claims. Use phrases only where they truthfully describe visible content.
+
+### Focus search phrases
+
+Primary role and location phrases:
+
+- MERN Stack Developer in Islamabad, Pakistan
+- Full Stack Developer in Islamabad
+- Full Stack Developer with React and Node.js in Pakistan
+- MERN Stack Developer in Pakistan
+
+Supporting technology and project phrases:
+
+- Full Stack JavaScript Developer
+- React and Node.js Developer
+- React.js Developer Pakistan
+- Node.js Developer Pakistan
+- React TypeScript Developer
+- MERN Stack Projects
+- MERN Stack Developer Portfolio Pakistan
+- React Dashboard Developer
+- REST API Developer
+
+This list reflects qualitative search-results research, not measured search volume. The homepage and project content are the implementation surface for website SEO; README terms help describe the source repository and do not guarantee website rankings. Do not add a hidden `meta keywords` tag.
 
 `public/robots.txt` points crawlers to `public/sitemap.xml`. The production build writes a **static** `dist/robots.txt` and `dist/sitemap.xml` for the configured `VITE_SITE_URL`. It includes the homepage, profiles, contact, privacy, terms, and project detail pages. At build time, public project slugs are read from Supabase so new and removed projects are reflected in the generated sitemap; when Supabase is unavailable, the committed sitemap provides a fallback list of the original project pages. Admin edits are reflected in the sitemap after the next build. No sitemap is generated or served dynamically per request. The admin and not-found routes are excluded from the sitemap and marked `noindex`.
 

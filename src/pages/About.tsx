@@ -73,6 +73,7 @@ const About = () => {
                       title={a.heading}
                       subtitle={a.subtitle}
                       className="about-reveal"
+                      hideFeedbackOnView
                     />
                   </div>
 

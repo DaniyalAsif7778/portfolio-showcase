@@ -4,7 +4,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ExternalLink,
   Github,
   Volume2,
   VolumeX,
@@ -622,6 +621,7 @@ const ProjectDetail = ({
 
         <section
           className={`project-showcase__intro${isMediaRevealed ? " is-media-view" : ""}${!isDesktopViewport ? " is-media-hidden" : ""}`}
+          data-feedback-hide
           aria-labelledby="project-title"
         >
           <div className="project-showcase__intro-inner">
@@ -661,7 +661,7 @@ const ProjectDetail = ({
                     rel="noopener noreferrer"
                     className="project-showcase__action-button inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground hover:opacity-90"
                   >
-                    {liveLinkLabel} <ExternalLink size={16} />
+                    {liveLinkLabel}
                   </a>
                 )}
                 {project.github_url && (
@@ -940,7 +940,7 @@ const ProjectDetail = ({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary"
                     >
-                      {liveLinkLabel} <ExternalLink size={15} />
+                      {liveLinkLabel}
                     </a>
                   )}
                   {project.github_url && (

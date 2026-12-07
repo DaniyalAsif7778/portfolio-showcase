@@ -92,7 +92,7 @@ const Projects = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main ref={pageRef} className="container pb-24 pt-12">
-        <header className="section-band mb-12 grid gap-8 pb-8 md:grid-cols-[1fr_.7fr] md:items-end">
+        <header data-feedback-hide className="section-band mb-12 grid gap-8 pb-8 md:grid-cols-[1fr_.7fr] md:items-end">
           <div><p className="eyebrow projects-reveal mb-4">Selected work / 2023 to 2026</p><h1 className="projects-reveal section-heading">Projects, built with purpose.</h1></div>
           <p className="projects-reveal max-w-lg leading-7 text-muted-foreground">A collection of interfaces and web experiences shaped by curiosity, clarity, and a respect for the details.</p>
         </header>
@@ -104,15 +104,15 @@ const Projects = () => {
           <div className="project-grid">
             {projects.map((project, index) => (
               <article key={project.slug} className="project-item project-reveal group">
-                <div className="project-visual group relative aspect-[16/10] overflow-hidden rounded-2xl bg-[var(--surface-alt)]">
-                    <span className="project-number absolute left-4 top-4 z-10 rounded-full bg-black/65 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white">0{index + 1} / PROJECT</span>
+                <div className="project-visual group relative aspect-[16/10] overflow-visible bg-transparent">
+                    <span className="project-number absolute left-4 top-4 z-10 bg-black/65 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white">0{index + 1} / PROJECT</span>
                     {project.images?.[0] ? <img {...getProjectImageProps(project.images[0], '(max-width: 767px) 90vw, 50vw')} className="absolute inset-0 h-full w-full object-contain" alt={`${project.title} project screenshot`} loading="lazy" decoding="async" /> : getYouTubeThumbnailUrl(project.video_url) ? <img className="absolute inset-0 h-full w-full object-contain" src={getYouTubeThumbnailUrl(project.video_url) || ''} alt={`${project.title} video thumbnail`} loading="lazy" /> : <div className="visual-window" aria-hidden="true"><div className="window-bar"><i className="window-dot" /><i className="window-dot" /><i className="window-dot" /></div><div className="window-body"><div className="window-lines"><i className="window-line blue" /><i className="window-line" /><i className="window-line short" /><i className="window-line" /></div><div className="window-tile" /></div></div>}
                     {project.video_url && <ProjectVideoPreview src={project.video_url} poster={getYouTubeThumbnailUrl(project.video_url)} title={project.title} />}
                 </div>
                 <Link to={`/projects/${project.slug}`} className="block">
                   <div className="mt-5 flex items-start justify-between gap-4"><div><p className="eyebrow mb-2">{(project.tech_stack || []).join(' · ')}</p><h2 className="text-2xl font-semibold tracking-tight group-hover:text-[var(--blue)]">{project.title}</h2><p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">{project.description}</p></div><ArrowUpRight className="mt-1 shrink-0 text-muted-foreground group-hover:text-[var(--blue)]" size={20} /></div>
                 </Link>
-                <div className="mt-4 flex gap-4">{project.github_url && <a className="eyebrow inline-flex items-center gap-2 hover:text-[var(--blue)]" href={project.github_url} target="_blank" rel="noreferrer"><Github size={14} /> Source</a>}{project.live_url && <a className="eyebrow inline-flex items-center gap-2 hover:text-[var(--blue)]" href={project.live_url} target="_blank" rel="noreferrer">Live site <ArrowUpRight size={14} /></a>}</div>
+                <div className="project-item-actions mt-4">{project.github_url && <a className="eyebrow inline-flex items-center gap-2 hover:text-[var(--blue)]" href={project.github_url} target="_blank" rel="noreferrer"><Github size={14} /> Source</a>}{project.live_url && <a className="eyebrow inline-flex items-center gap-2 hover:text-[var(--blue)]" href={project.live_url} target="_blank" rel="noreferrer">Live site</a>}</div>
               </article>
             ))}
           </div>

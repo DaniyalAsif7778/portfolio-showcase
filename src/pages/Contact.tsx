@@ -150,7 +150,7 @@ const Contact = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title="Contact Daniyal Asif" description="Get in touch with Daniyal Asif about MERN stack development, frontend opportunities, collaborations, and web application projects." path="/contact" />
+      <SEO title="Contact Daniyal Asif | MERN Stack Developer" description="Contact Daniyal Asif, a MERN Stack Developer in Islamabad, Pakistan, about React and Node.js roles, full-stack projects, and collaborations." path="/contact" />
       <Navbar />
       
       <main id="main-content" className="route-main pt-8 pb-16" tabIndex={-1}>
@@ -159,6 +159,7 @@ const Contact = () => {
             as="h1"
             title="Contact"
             subtitle="Let's work together on your next project"
+            hideFeedbackOnView
           />
 
           <div className="max-w-2xl mx-auto">

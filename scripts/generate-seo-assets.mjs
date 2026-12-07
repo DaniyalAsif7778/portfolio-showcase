@@ -15,17 +15,17 @@ const outDir = path.resolve(process.cwd(), 'dist');
 const staticPaths = ['/', '/profiles', '/contact', '/privacy', '/terms'];
 const staticPages = {
   '/profiles': {
-    title: 'Developer Profiles | Daniyal Asif',
-    description: 'Find Daniyal Asif on GitHub and LinkedIn. Browse recent repositories, open-source work, and professional profile details.',
+    title: 'GitHub & Developer Profiles | Daniyal Asif',
+    description: 'Daniyal Asif is a MERN Stack Developer in Islamabad, Pakistan. Explore GitHub repositories, React and Node.js projects, and professional profiles.',
     heading: 'Developer Profiles',
     body: 'Explore Daniyal Asif’s code on GitHub and connect on LinkedIn.',
     links: [['GitHub', 'https://github.com/DaniyalAsif7778'], ['LinkedIn', 'https://www.linkedin.com/in/daniyal-asif-25ba10332/']],
   },
   '/contact': {
-    title: 'Contact Daniyal Asif',
-    description: 'Get in touch with Daniyal Asif about MERN stack development, frontend opportunities, collaborations, and web application projects.',
+    title: 'Contact Daniyal Asif | MERN Stack Developer',
+    description: 'Contact Daniyal Asif, a MERN Stack Developer in Islamabad, Pakistan, about React and Node.js roles, full-stack projects, and collaborations.',
     heading: 'Contact Daniyal Asif',
-    body: 'Reach out about MERN stack development, collaborations, or a web application project.',
+    body: 'Reach out to Daniyal Asif in Islamabad, Pakistan, about MERN stack development roles, React and Node.js projects, or a collaboration.',
     links: [['Email Daniyal', 'mailto:danyalasif.dev@gmail.com']],
   },
   '/privacy': {
@@ -97,10 +97,10 @@ if (supabaseUrl && supabaseKey) {
     console.warn(`Homepage static skills will use resume fallback data: ${error.message}`);
   }
   try {
-    const rows = await readPublicTable('site_settings', 'name,badge,tagline,intro');
+    const rows = await readPublicTable('site_settings', 'name,tagline');
     if (Array.isArray(rows) && rows[0]) profile = rows[0];
   } catch (error) {
-    console.warn(`Homepage static intro will use fallback copy: ${error.message}`);
+    console.warn(`Homepage static profile will use fallback copy: ${error.message}`);
   }
 } else {
   console.warn('Supabase environment values are missing; sitemap will use the committed project URL fallback.');
@@ -279,9 +279,8 @@ const skillsMarkup = skillGroups.map((category) => {
 }).join('');
 const projectPreview = projectRows.slice(0, 3).map((project) => `<article class="seo-static-project-card"><h3><a href="/projects/${escapeHtml(project.slug)}">${escapeHtml(project.title || project.slug)}</a></h3><p>${escapeHtml(project.description || 'Project work by Daniyal Asif.')}</p></article>`).join('');
 const homepageName = escapeHtml(profile.name || 'Daniyal Asif');
-const homepageIntro = escapeHtml(profile.intro || 'I build full stack web applications with MongoDB, Express.js, React, and Node.js. Explore selected projects, technical skills, and ways to get in touch.');
 const homepageTagline = escapeHtml(profile.tagline || 'Building useful web apps.');
-const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><section id="home" class="seo-static-hero" aria-labelledby="seo-static-hero-title"><div class="seo-static-hero__meta"><span>Portfolio</span><span>Islamabad, Pakistan</span></div><div class="seo-static-hero__main"><h1 id="seo-static-hero-title" class="seo-static-home-title"><span>MERN Stack</span> <em>Developer</em></h1><div class="seo-static-home-copy"><p class="seo-static-description">${homepageIntro}</p><p class="seo-static-home-tagline">${homepageTagline}</p></div></div><div class="seo-static-home-actions"><a class="seo-static-home-primary" href="/contact">Hire me <span aria-hidden="true">↗</span></a><a class="seo-static-home-secondary" href="/Daniyal_Asif_CV.pdf" download>Download CV</a></div></section><div class="seo-static-home-content"><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></div></main>`;
+const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><section id="home" class="seo-static-hero" aria-labelledby="seo-static-hero-title"><div class="seo-static-hero__meta"><span>Portfolio</span><span>Islamabad, Pakistan</span></div><div class="seo-static-hero__main"><h1 id="seo-static-hero-title" class="seo-static-home-title"><span>MERN Stack</span> <em>Developer</em></h1><p class="seo-static-home-tagline">${homepageTagline}</p></div><div class="seo-static-home-actions"><a class="seo-static-home-primary" href="/contact">Hire me <span aria-hidden="true">↗</span></a><a class="seo-static-home-secondary" href="/Daniyal_Asif_CV.pdf" download>Download CV</a></div></section><div class="seo-static-home-content"><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></div></main>`;
 html = html.replace('<div id="root"></div>', `<div id="root">${homepageShell}</div>`);
 await writeFile(htmlPath, html, 'utf8');
 await Promise.all([
