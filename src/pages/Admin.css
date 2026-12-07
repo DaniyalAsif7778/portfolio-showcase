@@ -103,8 +103,8 @@
 .admin-login-theme { position: fixed; top: 18px; right: 18px; }
 
 .dark .admin-workspace {
-  --admin-ink: #edf4f1;
-  --admin-muted: #a7bbb7;
+  --admin-ink: #dce6e1;
+  --admin-muted: #98ada8;
   --admin-line: #314648;
   --admin-teal: #69d1c5;
   color: var(--admin-ink);
@@ -113,24 +113,26 @@
 .dark .admin-sidebar { background: #102023; }
 .dark .admin-nav-label { color: #829a97; }
 .dark .admin-nav-button { color: #b3c5c1; }
-.dark .admin-nav-button:hover { background: #1b3335; color: #f3f8f5; }
+.dark .admin-nav-button:hover { background: #1b3335; color: #dce6e1; }
 .dark .admin-nav-button[aria-current="page"] { background: #1c3d3d; color: #8be0d5; }
 .dark .admin-sidebar-note { background: #15292b; }
 .dark .admin-topbar { background: rgb(13 27 29 / 94%); }
 .dark .admin-view-site, .dark .admin-theme-toggle { border-color: #314648; background: #152729; color: #e3eeea; }
 .dark .admin-view-site:hover, .dark .admin-theme-toggle:hover { border-color: #69bcb3; color: #8de1d6; }
-.dark .admin-page-intro h1 { color: #eef5f1; }
-.dark .admin-page-intro p:last-child, .dark .admin-breadcrumb { color: #adc0bb; }
-.dark .admin-content .glass-card { border-color: #2b4143; background: #132527; color: #e8f0ec; box-shadow: 0 12px 32px rgb(0 0 0 / 18%); }
-.dark .admin-content input:not([type="checkbox"]):not([type="range"]), .dark .admin-content textarea, .dark .admin-content select { border-color: #354e50; background: #0f2022; color: #edf4f1; }
+.dark .admin-page-intro h1 { color: #dce6e1; }
+.dark .admin-page-intro p:last-child, .dark .admin-breadcrumb { color: #9fb4af; }
+.dark .admin-content .glass-card { border-color: #2b4143; background: #132527; color: #dce6e1; box-shadow: 0 12px 32px rgb(0 0 0 / 18%); }
+.dark .admin-content input:not([type="checkbox"]):not([type="range"]), .dark .admin-content textarea, .dark .admin-content select { border-color: #354e50; background: #0f2022; color: #dce6e1; }
 .dark .admin-content input::placeholder, .dark .admin-content textarea::placeholder { color: #91a7a3; }
 .dark .admin-content input:focus, .dark .admin-content textarea:focus, .dark .admin-content select:focus { border-color: #67c5ba; }
 .dark .admin-content .bg-white { background-color: #172c2e; }
 .dark .admin-login-page { background: radial-gradient(circle at 50% 10%, #173b39 0, transparent 38%), #0b1719; }
-.dark .admin-login-card { border-color: #2d4546; background: #122325; color: #eaf2ee; }
+.dark .admin-login-card { border-color: #2d4546; background: #122325; color: #dce6e1; }
 .dark .admin-login-theme { border-color: #314648; background: #152729; color: #e3eeea; }
-.dark .admin-login-card input { border-color: #354e50; background: #0f2022; color: #edf4f1; }
+.dark .admin-login-card input { border-color: #354e50; background: #0f2022; color: #dce6e1; }
 .dark .admin-login-card input::placeholder { color: #91a7a3; }
+.dark .admin-content input:disabled,.dark .admin-content textarea:disabled,.dark .admin-content select:disabled,.dark .admin-login-card input:disabled { border-color: var(--admin-line); color: var(--admin-muted); background: #192d2f; opacity: 1; cursor: not-allowed; }
+.dark .admin-workspace label:has(:disabled) { color: var(--admin-muted); }
 
 @media (max-width: 850px) {
   .admin-sidebar { padding: 12px 14px 0; }

@@ -9,7 +9,7 @@ type SEOProps = {
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
 };
 
-const SITE_NAME = 'Daniyal Asif | MERN Stack Developer';
+const SITE_NAME = 'Daniyal Asif Portfolio';
 const DEFAULT_SHARE_IMAGE = '/portfolio-og.png';
 const DEFAULT_SITE_URL = 'https://daniyal-porfolio-three.vercel.app';
 
@@ -46,6 +46,7 @@ const SEO = ({ title, description, path, image = DEFAULT_SHARE_IMAGE, noIndex = 
     upsertMeta('meta[property="og:description"]', 'property', 'og:description', description);
     upsertMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
     upsertMeta('meta[property="og:site_name"]', 'property', 'og:site_name', SITE_NAME);
+    upsertMeta('meta[property="og:locale"]', 'property', 'og:locale', 'en_PK');
     upsertMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
     upsertMeta('meta[property="og:image"]', 'property', 'og:image', imageUrl);
     upsertMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', image === DEFAULT_SHARE_IMAGE ? 'Desktop preview of Daniyal Asif’s MERN Stack Developer portfolio' : 'Project preview from Daniyal Asif’s portfolio');

@@ -28,9 +28,10 @@ const Privacy = () => (
             <h2 className="text-xl font-display font-semibold text-foreground mb-3">2. Information you share</h2>
             <ul className="list-disc pl-6 space-y-2">
               <li>
-                <strong className="text-foreground">Contact form:</strong> if you send a message, your name, email,
-                subject, message, and any attachment are sent to me through an email delivery service so I can
-                respond. Please do not include sensitive documents.
+                <strong className="text-foreground">Contact form:</strong> if you send a message, your name and
+                email are sent through an email delivery service. Hiring inquiries also include the role and
+                company; collaboration inquiries include GitHub and LinkedIn links. Your message is included so I
+                can respond. Please do not include sensitive information you do not want to share.
               </li>
               <li>
                 <strong className="text-foreground">Portfolio content:</strong> project details, skills, and images
@@ -39,7 +40,7 @@ const Privacy = () => (
               <li>
                 <strong className="text-foreground">Analytics:</strong> if you allow it, the site
                 records general activity such as pages and projects viewed, links selected, and whether a contact or
-                feedback form was completed. It does not include your name, email, message, or attachment details in
+                feedback form was completed. It does not include your name, email, or message in
                 these activity reports.
               </li>
               <li>

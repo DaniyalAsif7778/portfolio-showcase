@@ -22,10 +22,10 @@ const staticPages = {
     links: [['GitHub', 'https://github.com/DaniyalAsif7778'], ['LinkedIn', 'https://www.linkedin.com/in/daniyal-asif-25ba10332/']],
   },
   '/contact': {
-    title: 'Contact Daniyal Asif | MERN Stack Developer',
-    description: 'Contact Daniyal Asif, a MERN Stack Developer in Islamabad, Pakistan, about React and Node.js roles, full-stack projects, and collaborations.',
-    heading: 'Contact Daniyal Asif',
-    body: 'Reach out to Daniyal Asif in Islamabad, Pakistan, about MERN stack development roles, React and Node.js projects, or a collaboration.',
+    title: 'Hire or Collaborate with Daniyal Asif | MERN Stack Developer',
+    description: 'Hire Daniyal Asif for MERN Stack and Full Stack JavaScript roles, or share a product collaboration idea. Contact a React and Node.js developer in Islamabad, Pakistan.',
+    heading: 'Hire or collaborate with Daniyal Asif',
+    body: 'Daniyal Asif is open to MERN Stack Developer and Full Stack JavaScript roles focused on React and Node.js, as well as thoughtful product collaborations.',
     links: [['Email Daniyal', 'mailto:danyalasif.dev@gmail.com']],
   },
   '/privacy': {
@@ -64,8 +64,8 @@ const fallbackSkills = [
 if (supabaseUrl && supabaseKey) {
   try {
     const endpoint = new URL('/rest/v1/projects', supabaseUrl);
-    endpoint.searchParams.set('select', 'slug,title,description,detailed_description,tech_stack,images,github_url,live_url,updated_at');
-    endpoint.searchParams.set('order', 'created_at.desc');
+    endpoint.searchParams.set('select', 'id,slug,title,description,detailed_description,tech_stack,images,github_url,live_url,video_url,detail_content,created_at,updated_at,sort_order');
+    endpoint.searchParams.set('order', 'sort_order.asc,created_at.desc');
     const response = await fetch(endpoint, {
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
       signal: AbortSignal.timeout(10000),
@@ -97,7 +97,7 @@ if (supabaseUrl && supabaseKey) {
     console.warn(`Homepage static skills will use resume fallback data: ${error.message}`);
   }
   try {
-    const rows = await readPublicTable('site_settings', 'name,tagline');
+    const rows = await readPublicTable('site_settings', 'name,tagline,about_content');
     if (Array.isArray(rows) && rows[0]) profile = rows[0];
   } catch (error) {
     console.warn(`Homepage static profile will use fallback copy: ${error.message}`);
@@ -170,21 +170,23 @@ const safeHref = (value) => {
 const writeRouteHtml = async (route, metadata, content, routeData = null) => {
   const canonicalUrl = `${base}${route}`;
   const imageUrl = metadata.image || `${base}/portfolio-og.png`;
+  const hasProjectScreenshot = Boolean(routeData && Array.isArray(routeData.images) && routeData.images[0]);
   let html = (await readFile(path.join(outDir, 'index.html'), 'utf8')).replaceAll('https://daniyal-porfolio-three.vercel.app', base);
   html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(metadata.title)}</title>`);
   html = setMeta(html, 'name', 'description', metadata.description);
-  html = setMeta(html, 'property', 'og:site_name', 'Daniyal Asif | MERN Stack Developer');
+  html = setMeta(html, 'property', 'og:site_name', 'Daniyal Asif Portfolio');
+  html = setMeta(html, 'property', 'og:locale', 'en_PK');
   html = setMeta(html, 'property', 'og:title', metadata.title);
   html = setMeta(html, 'property', 'og:description', metadata.description);
   html = setMeta(html, 'property', 'og:type', 'website');
   html = setMeta(html, 'property', 'og:url', canonicalUrl);
   html = setMeta(html, 'property', 'og:image', imageUrl);
-  html = setMeta(html, 'property', 'og:image:alt', metadata.image ? `${metadata.heading} project screenshot` : 'Desktop preview of Daniyal Asif’s MERN Stack Developer portfolio');
+  html = setMeta(html, 'property', 'og:image:alt', hasProjectScreenshot ? `${metadata.heading} project screenshot` : 'Desktop preview of Daniyal Asif’s MERN Stack Developer portfolio');
   html = setMeta(html, 'name', 'twitter:card', 'summary_large_image');
   html = setMeta(html, 'name', 'twitter:title', metadata.title);
   html = setMeta(html, 'name', 'twitter:description', metadata.description);
   html = setMeta(html, 'name', 'twitter:image', imageUrl);
-  html = setMeta(html, 'name', 'twitter:image:alt', metadata.image ? `${metadata.heading} project screenshot` : 'Desktop preview of Daniyal Asif’s MERN Stack Developer portfolio');
+  html = setMeta(html, 'name', 'twitter:image:alt', hasProjectScreenshot ? `${metadata.heading} project screenshot` : 'Desktop preview of Daniyal Asif’s MERN Stack Developer portfolio');
   if (routeData) {
     html = removeMeta(html, 'property', 'og:image:width');
     html = removeMeta(html, 'property', 'og:image:height');
@@ -206,6 +208,7 @@ const writeRouteHtml = async (route, metadata, content, routeData = null) => {
       }],
     })}</script>`;
     html = html.replace('</head>', `  ${script}\n  </head>`);
+    html = html.replace('</head>', `  <script id="portfolio-project-data" type="application/json">${safeJson(routeData)}</script>\n  </head>`);
   }
 
   html = html.replace('<div id="root"></div>', `<div id="root">${content}</div>`);
@@ -238,6 +241,21 @@ for (const project of projectRows) {
   const image = projectImage(project);
   const stack = Array.isArray(project.tech_stack) ? project.tech_stack : [];
   const stackMarkup = stack.length ? `<ul class="seo-static-stack">${stack.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>` : '';
+  const customSections = Array.isArray(project.detail_content?.sections) ? project.detail_content.sections : [];
+  const customSectionsMarkup = customSections
+    .filter((section) => section?.heading?.trim() || section?.body?.trim())
+    .map((section) => `<section class="seo-static-section">${section.heading?.trim() ? `<h2>${escapeHtml(section.heading)}</h2>` : ''}${section.body?.trim() ? `<p class="seo-static-details">${escapeHtml(section.body)}</p>` : ''}</section>`)
+    .join('');
+  const timeline = Array.isArray(project.detail_content?.timeline) ? project.detail_content.timeline : [];
+  const timelineMarkup = timeline
+    .filter((phase) => phase?.title?.trim() || phase?.summary?.trim() || phase?.detail?.trim())
+    .map((phase) => `<section class="seo-static-section"><h2>${escapeHtml(phase.title || 'Project phase')}</h2>${phase.summary?.trim() ? `<p class="seo-static-details">${escapeHtml(phase.summary)}</p>` : ''}${phase.detail?.trim() ? `<p class="seo-static-details">${escapeHtml(phase.detail)}</p>` : ''}${phase.outcome?.trim() ? `<p class="seo-static-details"><strong>${escapeHtml(phase.outcome_heading || 'Outcome')}:</strong> ${escapeHtml(phase.outcome)}</p>` : ''}</section>`)
+    .join('');
+  const faqs = Array.isArray(project.detail_content?.faqs) ? project.detail_content.faqs : [];
+  const faqsMarkup = faqs
+    .filter((faq) => faq?.question?.trim() || faq?.answer?.trim())
+    .map((faq) => `<section class="seo-static-project-faq"><h3>${escapeHtml(faq.question || 'Project question')}</h3>${faq.answer?.trim() ? `<p>${escapeHtml(faq.answer)}</p>` : ''}</section>`)
+    .join('');
   const screenshotSource = Array.isArray(project.images) && project.images[0]
     ? responsiveProjectImage(project.images[0])
     : null;
@@ -245,7 +263,7 @@ for (const project of projectRows) {
     ? `<img class="seo-static-project-image" src="${escapeHtml(screenshotSource.src)}"${screenshotSource.srcSet ? ` srcset="${escapeHtml(screenshotSource.srcSet)}" sizes="(max-width: 700px) 90vw, 60vw"` : ''}${screenshotSource.width ? ` width="${screenshotSource.width}" height="${screenshotSource.height}"` : ''} alt="${title} project screenshot" decoding="async" />`
     : '';
   const links = [project.live_url && safeHref(project.live_url) && staticLink('Live project', safeHref(project.live_url)), project.github_url && safeHref(project.github_url) && staticLink('Source code', safeHref(project.github_url))].filter(Boolean).join('');
-  const content = `<main id="seo-static-content" class="seo-static-page"><a class="seo-static-back" href="/#projects">← Selected work</a><p class="seo-static-eyebrow">Project</p><h1 class="seo-static-title">${title}</h1><p class="seo-static-description seo-static-description--project">${description}</p>${stackMarkup}${screenshot}${details ? `<p class="seo-static-details">${details}</p>` : ''}<div class="seo-static-actions">${links}</div></main>`;
+  const content = `<main id="seo-static-content" class="seo-static-page"><a class="seo-static-back" href="/#projects">← Selected work</a><p class="seo-static-eyebrow">Project</p><h1 class="seo-static-title">${title}</h1><p class="seo-static-description seo-static-description--project">${description}</p>${stackMarkup}${screenshot}${details ? `<p class="seo-static-details">${details}</p>` : ''}${customSectionsMarkup}${timelineMarkup}${faqsMarkup}<div class="seo-static-actions">${links}</div></main>`;
   await writeRouteHtml(route, {
     title: `${project.title || project.slug} | Daniyal Asif`,
     heading: project.title || project.slug,
@@ -271,6 +289,20 @@ await mkdir(outDir, { recursive: true });
 const htmlPath = path.join(outDir, 'index.html');
 let html = (await readFile(htmlPath, 'utf8')).replaceAll('https://daniyal-porfolio-three.vercel.app', base);
 html = makeCanonical(html, `${base}/`);
+const homepageNameValue = typeof profile.name === 'string' && profile.name.trim() ? profile.name.trim() : 'Daniyal Asif';
+const homepageLocationValue = typeof profile.about_content?.location === 'string' && profile.about_content.location.trim()
+  ? profile.about_content.location.trim()
+  : 'Islamabad, Pakistan';
+const homepageTitle = `${homepageNameValue} — MERN Stack Developer in ${homepageLocationValue}`;
+const homepageDescription = `${homepageNameValue} is a MERN Stack Developer in ${homepageLocationValue}. Explore full-stack projects built with React, Node.js, Express.js, and MongoDB.`;
+html = html.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(homepageTitle)}</title>`);
+html = setMeta(html, 'name', 'description', homepageDescription);
+html = setMeta(html, 'property', 'og:site_name', 'Daniyal Asif Portfolio');
+html = setMeta(html, 'property', 'og:locale', 'en_PK');
+html = setMeta(html, 'property', 'og:title', homepageTitle);
+html = setMeta(html, 'property', 'og:description', homepageDescription);
+html = setMeta(html, 'name', 'twitter:title', homepageTitle);
+html = setMeta(html, 'name', 'twitter:description', homepageDescription);
 const homepageSkillSet = skills.some((skill) => skill.featured) ? skills.filter((skill) => skill.featured) : skills;
 const skillGroups = [...new Set(homepageSkillSet.map((skill) => skill.category || 'Other'))];
 const skillsMarkup = skillGroups.map((category) => {
@@ -278,9 +310,13 @@ const skillsMarkup = skillGroups.map((category) => {
   return `<section class="seo-static-skill-group"><h3>${escapeHtml(category)}</h3><ul>${names.map((name) => `<li>${name}</li>`).join('')}</ul></section>`;
 }).join('');
 const projectPreview = projectRows.slice(0, 3).map((project) => `<article class="seo-static-project-card"><h3><a href="/projects/${escapeHtml(project.slug)}">${escapeHtml(project.title || project.slug)}</a></h3><p>${escapeHtml(project.description || 'Project work by Daniyal Asif.')}</p></article>`).join('');
-const homepageName = escapeHtml(profile.name || 'Daniyal Asif');
+const homepageName = escapeHtml(homepageNameValue);
 const homepageTagline = escapeHtml(profile.tagline || 'Building useful web apps.');
-const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><section id="home" class="seo-static-hero" aria-labelledby="seo-static-hero-title"><div class="seo-static-hero__meta"><span>Portfolio</span><span>Islamabad, Pakistan</span></div><div class="seo-static-hero__main"><h1 id="seo-static-hero-title" class="seo-static-home-title"><span>MERN Stack</span> <em>Developer</em></h1><p class="seo-static-home-tagline">${homepageTagline}</p></div><div class="seo-static-home-actions"><a class="seo-static-home-primary" href="/contact">Hire me <span aria-hidden="true">↗</span></a><a class="seo-static-home-secondary" href="/Daniyal_Asif_CV.pdf" download>Download CV</a></div></section><div class="seo-static-home-content"><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in Islamabad, Pakistan · <a href="/contact">Contact ${homepageName}</a></p></div></main>`;
+const homepageLocation = escapeHtml(homepageLocationValue);
+const homepageShell = `<main id="seo-static-content" class="seo-static-page seo-static-home"><section id="home" class="seo-static-hero" aria-labelledby="seo-static-hero-title"><div class="seo-static-hero__meta"><span>Portfolio</span><span>${homepageLocation}</span></div><div class="seo-static-hero__main"><h1 id="seo-static-hero-title" class="seo-static-home-title"><span>MERN Stack</span> <em>Developer</em></h1><p class="seo-static-home-tagline">${homepageTagline}</p></div><div class="seo-static-home-actions"><a class="seo-static-home-primary" href="/contact">Hire me <span aria-hidden="true">↗</span></a><a class="seo-static-home-secondary" href="/Daniyal_Asif_CV.pdf" download>Download CV</a></div></section><div class="seo-static-home-content"><section class="seo-static-section"><h2>Technical skills</h2>${skillsMarkup}</section><section class="seo-static-section"><h2>Selected projects</h2>${projectPreview}</section><p class="seo-static-contact">Based in ${homepageLocation} · <a href="/contact">Contact ${homepageName}</a></p></div></main>`;
+if (projectLookupSucceeded) {
+  html = html.replace('</head>', `  <script id="portfolio-home-project-data" type="application/json">${safeJson(projects)}</script>\n  </head>`);
+}
 html = html.replace('<div id="root"></div>', `<div id="root">${homepageShell}</div>`);
 await writeFile(htmlPath, html, 'utf8');
 await Promise.all([

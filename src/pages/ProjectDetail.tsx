@@ -62,16 +62,29 @@ type ProjectDetailProps = {
   previewMode?: boolean;
 };
 
+const readInitialProject = (slug?: string): ProjectDetailProject | null => {
+  if (typeof document === "undefined" || !slug) return null;
+  const payload = document.getElementById("portfolio-project-data")?.textContent;
+  if (!payload) return null;
+  try {
+    const project = JSON.parse(payload) as ProjectDetailProject;
+    return project?.slug === slug ? withCurrentProjectContent(project) : null;
+  } catch {
+    return null;
+  }
+};
+
 const ProjectDetail = ({
   previewProject,
   previewMode = false,
 }: ProjectDetailProps) => {
   const { slug: routeSlug } = useParams<{ slug: string }>();
   const slug = previewProject?.slug || routeSlug;
+  const [initialProject] = useState(() => previewProject || readInitialProject(slug));
   const [project, setProject] = useState<ProjectDetailProject | null>(
-    previewProject || null,
+    initialProject,
   );
-  const [loading, setLoading] = useState(!previewProject);
+  const [loading, setLoading] = useState(!initialProject);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [detailsEntered, setDetailsEntered] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -89,7 +102,9 @@ const ProjectDetail = ({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [analyticsConsent, setAnalyticsConsent] = useState(getAnalyticsConsent);
+  const projectRef = useRef(project);
   const trackedProjectViewRef = useRef("");
+  const isLoadingProject = loading || (!previewMode && Boolean(slug) && project?.slug !== slug);
   const imageCount = project?.images?.length ?? 0;
   const hasVideo = Boolean(project?.video_url);
   const canShowVideo = hasVideo && isDesktopViewport && !previewMode;
@@ -98,6 +113,10 @@ const ProjectDetail = ({
     : isDesktopViewport
       ? imageCount + (hasVideo ? 1 : 0)
       : 0;
+
+  useEffect(() => {
+    projectRef.current = project;
+  }, [project]);
 
   useEffect(() => {
     if (previewMode) return;
@@ -187,7 +206,8 @@ const ProjectDetail = ({
         setLoading(false);
         return;
       }
-      setLoading(true);
+      const hasCurrentProject = projectRef.current?.slug === slug;
+      if (!hasCurrentProject) setLoading(true);
       setLoadError(null);
       try {
         const { data, error } = await supabase
@@ -208,10 +228,12 @@ const ProjectDetail = ({
       } catch (error) {
         if (!active) return;
         console.error("Unable to load project details:", error);
-        setProject(null);
-        setLoadError(
-          "Could not load this project. Check your connection and try again.",
-        );
+        if (!hasCurrentProject) {
+          setProject(null);
+          setLoadError(
+            "Could not load this project. Check your connection and try again.",
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -280,7 +302,7 @@ const ProjectDetail = ({
     if (
       previewMode ||
       analyticsConsent !== "granted" ||
-      loading ||
+      isLoadingProject ||
       loadError ||
       !project
     ) {
@@ -293,15 +315,25 @@ const ProjectDetail = ({
       project_slug: project.slug,
     });
     if (sent) trackedProjectViewRef.current = identity;
-  }, [analyticsConsent, loading, loadError, previewMode, project, slug]);
+  }, [analyticsConsent, isLoadingProject, loadError, previewMode, project, slug]);
 
-  if (loading)
+  if (isLoadingProject)
     return (
       <div className="min-h-screen bg-background">
-        <main id="main-content" className="route-main container pb-16 pt-8" tabIndex={-1}>
-          <Skeleton className="mb-8 h-8 w-48" />
-          <Skeleton className="mb-8 h-64 w-full" />
-          <Skeleton className="h-32 w-full" />
+        <main id="main-content" className="route-main container pb-16 pt-8" tabIndex={-1} aria-busy="true">
+          <span className="sr-only" role="status" aria-live="polite">Loading project details…</span>
+          <Skeleton className="mb-8 h-8 w-40" />
+          <div className="grid gap-8 lg:grid-cols-[1.2fr_.8fr]">
+            <Skeleton className="aspect-[16/10] w-full" />
+            <div className="grid content-start gap-4">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-14 w-4/5" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-5/6" />
+              <Skeleton className="mt-4 h-12 w-44" />
+            </div>
+          </div>
+          <Skeleton className="mt-12 h-32 w-full" />
         </main>
       </div>
     );

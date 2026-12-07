@@ -30,6 +30,30 @@ type Project = {
   video_url: string | null;
 };
 
+const readInitialProjects = (): Project[] => {
+  if (typeof document === "undefined") return [];
+  const payload = document.getElementById("portfolio-home-project-data")?.textContent;
+  if (!payload) return [];
+  try {
+    const parsed: unknown = JSON.parse(payload);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is Project => {
+      if (!item || typeof item !== "object") return false;
+      const candidate = item as Partial<Project>;
+      return typeof candidate.title === "string" && typeof candidate.description === "string" && typeof candidate.slug === "string";
+    }).map((item) => ({
+      ...item,
+      tech_stack: Array.isArray(item.tech_stack) ? item.tech_stack : [],
+      github_url: typeof item.github_url === "string" ? item.github_url : null,
+      live_url: typeof item.live_url === "string" ? item.live_url : null,
+      images: Array.isArray(item.images) ? item.images : [],
+      video_url: typeof item.video_url === "string" ? item.video_url : null,
+    }));
+  } catch {
+    return [];
+  }
+};
+
 const Index = () => {
   const location = useLocation();
   const pageRef = useRef<HTMLDivElement>(null);
@@ -40,12 +64,14 @@ const Index = () => {
   const { settings } = useSiteSettings();
   const homeFaqs = (settings.home_faqs || []).filter((item) => item.question.trim() && item.answer.trim());
   const { skills } = useSkills();
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [initialProjects] = useState(readInitialProjects);
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [projectsLoading, setProjectsLoading] = useState(initialProjects.length === 0);
   const [projectsLoadError, setProjectsLoadError] = useState(false);
   const [activeProject, setActiveProject] = useState(0);
   const [projectDeckPinned, setProjectDeckPinned] = useState(false);
   const about = { ...defaultAbout, ...settings.about };
-  const homepageDescription = `${settings.name} is a MERN Stack Developer in ${about.location || "Pakistan"}, building full-stack applications with React, Node.js, Express.js, and MongoDB.`;
+  const homepageDescription = `${settings.name} is a MERN Stack Developer in ${about.location || "Pakistan"}. Explore full-stack projects built with React, Node.js, Express.js, and MongoDB.`;
   const contactHeading = (settings.home_contact_heading ?? "Have a good idea? Let’s make it real.")
     .replace(/\s+/g, " ")
     .trim();
@@ -89,7 +115,10 @@ const Index = () => {
             "Unable to load portfolio projects:",
             fallback.error.message,
           );
-          if (active) setProjectsLoadError(true);
+          if (active) {
+            setProjectsLoadError(initialProjects.length === 0);
+            setProjectsLoading(false);
+          }
           return;
         }
         if (active) {
@@ -99,6 +128,7 @@ const Index = () => {
             ),
           );
           setProjectsLoadError(false);
+          setProjectsLoading(false);
         }
         return;
       }
@@ -107,7 +137,10 @@ const Index = () => {
           "Unable to load portfolio projects:",
           result.error.message,
         );
-        if (active) setProjectsLoadError(true);
+        if (active) {
+          setProjectsLoadError(initialProjects.length === 0);
+          setProjectsLoading(false);
+        }
         return;
       }
       if (active) {
@@ -115,6 +148,7 @@ const Index = () => {
           ((result.data as Project[]) || []).map(withCurrentProjectContent),
         );
         setProjectsLoadError(false);
+        setProjectsLoading(false);
       }
     };
     let removeProjectChannel: (() => void) | undefined;
@@ -136,13 +170,16 @@ const Index = () => {
     }).catch(() => undefined);
     void loadProjects().catch((error: unknown) => {
       console.error("Unable to load portfolio projects:", error);
-      if (active) setProjectsLoadError(true);
+      if (active) {
+        setProjectsLoadError(initialProjects.length === 0);
+        setProjectsLoading(false);
+      }
     });
     return () => {
       active = false;
       removeProjectChannel?.();
     };
-  }, []);
+  }, [initialProjects.length]);
 
   useEffect(() => {
     const desktopMotion = window.matchMedia(
@@ -380,7 +417,7 @@ const Index = () => {
   return (
     <div ref={pageRef} className="min-h-screen bg-background">
       <SEO
-        title={`${settings.name} | MERN Stack Developer in ${about.location || "Pakistan"}`}
+        title={`${settings.name} — MERN Stack Developer in ${about.location || "Pakistan"}`}
         description={homepageDescription}
         image="/portfolio-og.png"
         path="/"
@@ -431,18 +468,18 @@ const Index = () => {
                 <span>MERN Stack</span> <em>Developer</em>
               </h1>
               <p className="home-hero__tagline">{settings.tagline}</p>
-            </div>
-            <div className="home-hero__actions">
-              <Link to="/contact" className="home-hero__primary-action">
-                Hire me
-              </Link>
-              <a
-                href={settings.resume_url || '/Daniyal_Asif_CV.pdf'}
-                download
-                className="home-hero__secondary-action"
-              >
-                Download CV
-              </a>
+              <div className="home-hero__actions">
+                <Link to="/contact" className="home-hero__primary-action">
+                  Hire me
+                </Link>
+                <a
+                  href={settings.resume_url || '/Daniyal_Asif_CV.pdf'}
+                  download
+                  className="home-hero__secondary-action"
+                >
+                  Download CV
+                </a>
+              </div>
             </div>
           </div>
         </section>
@@ -503,7 +540,13 @@ const Index = () => {
               role="region"
               aria-label="Selected projects"
             >
-              {projectsLoadError ? (
+              {projectsLoading ? (
+                <div className="project-showcase-skeleton" role="status" aria-busy="true">
+                  <span className="sr-only">Loading featured projects…</span>
+                  <div className="project-showcase-skeleton__media" aria-hidden="true"><i /><i /><i /></div>
+                  <div className="project-showcase-skeleton__copy" aria-hidden="true"><i className="is-label" /><i className="is-title" /><i /><i /><div><i /><i /><i /></div><i className="is-link" /></div>
+                </div>
+              ) : projectsLoadError ? (
                 <div className="project-empty-state">
                   <p>Projects couldn’t load.</p>
                   <span>Please refresh the page and try again.</span>

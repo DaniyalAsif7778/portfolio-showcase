@@ -97,7 +97,19 @@ const Projects = () => {
           <p className="projects-reveal max-w-lg leading-7 text-muted-foreground">A collection of interfaces and web experiences shaped by curiosity, clarity, and a respect for the details.</p>
         </header>
         {loading ? (
-          <div className="grid gap-6 md:grid-cols-2"><Skeleton className="h-80 bg-muted" /><Skeleton className="h-80 bg-muted" /></div>
+          <div className="grid gap-6 md:grid-cols-2" role="status" aria-busy="true">
+            <span className="sr-only">Loading projects…</span>
+            {[0, 1].map((item) => (
+              <article key={item} className="grid content-start gap-4" aria-hidden="true">
+                <Skeleton className="aspect-[16/10] w-full" />
+                <Skeleton className="mt-2 h-3 w-36" />
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+                <div className="mt-2 flex gap-3"><Skeleton className="h-3 w-16" /><Skeleton className="h-3 w-16" /></div>
+              </article>
+            ))}
+          </div>
         ) : loadError ? (
           <p role="status" className="rounded-xl border border-border bg-card p-6 text-muted-foreground">Projects could not be loaded. Refresh the page and try again.</p>
         ) : projects.length ? (
