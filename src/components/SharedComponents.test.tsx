@@ -10,7 +10,7 @@ import SkillCircle from './SkillCircle';
 const { setTheme } = vi.hoisted(() => ({ setTheme: vi.fn() }));
 vi.mock('@/hooks/useSiteSettings', () => ({ useSiteSettings: () => ({ settings: { name: 'Daniyal Asif', badge: 'MERN Stack Developer', github_url: 'https://github.com/DaniyalAsif7778', linkedin_url: 'https://linkedin.com/in/daniyal', about: { email: 'hello@example.com' } } }) }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ theme: 'light', setTheme }) }));
-vi.mock('framer-motion', () => ({ motion: new Proxy({}, { get: (_target, tag) => tag }) }));
+vi.mock('framer-motion', () => ({ motion: new Proxy({}, { get: (_target, tag) => tag }), useReducedMotion: () => false }));
 
 describe('shared portfolio components', () => {
   it('opens the small-screen navigation and toggles to dark theme', () => {

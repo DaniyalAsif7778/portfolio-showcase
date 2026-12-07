@@ -10,8 +10,8 @@ const InitialLoadingScreen = ({ ready, onComplete }: InitialLoadingScreenProps) 
   const [failsafeElapsed, setFailsafeElapsed] = useState(false);
 
   useEffect(() => {
-    const minimumTimer = window.setTimeout(() => setMinimumElapsed(true), 1720);
-    const failsafeTimer = window.setTimeout(() => setFailsafeElapsed(true), 10000);
+    const minimumTimer = window.setTimeout(() => setMinimumElapsed(true), 3000);
+    const failsafeTimer = window.setTimeout(() => setFailsafeElapsed(true), 8500);
     return () => {
       window.clearTimeout(minimumTimer);
       window.clearTimeout(failsafeTimer);
@@ -29,13 +29,28 @@ const InitialLoadingScreen = ({ ready, onComplete }: InitialLoadingScreenProps) 
       return;
     }
 
-    loader.classList.add("initial-loader--exiting");
-    const removeTimer = window.setTimeout(() => {
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      loader.removeEventListener("transitionend", handleTransitionEnd);
       loader.remove();
       if (root) root.style.visibility = "visible";
       onComplete();
-    }, 280);
-    return () => window.clearTimeout(removeTimer);
+    };
+    const handleTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === loader && event.propertyName === "opacity") finish();
+    };
+
+    root?.style.setProperty("visibility", "visible");
+    loader.addEventListener("transitionend", handleTransitionEnd);
+    loader.classList.add("initial-loader--exiting");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const removeTimer = window.setTimeout(finish, reducedMotion ? 40 : 520);
+    return () => {
+      loader.removeEventListener("transitionend", handleTransitionEnd);
+      window.clearTimeout(removeTimer);
+    };
   }, [failsafeElapsed, minimumElapsed, onComplete, ready]);
 
   return null;

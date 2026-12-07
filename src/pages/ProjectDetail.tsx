@@ -104,7 +104,7 @@ const ProjectDetail = ({
   const [analyticsConsent, setAnalyticsConsent] = useState(getAnalyticsConsent);
   const projectRef = useRef(project);
   const trackedProjectViewRef = useRef("");
-  const isLoadingProject = loading || (!previewMode && Boolean(slug) && project?.slug !== slug);
+  const isLoadingProject = loading || (!loadError && !previewMode && Boolean(slug) && project?.slug !== slug);
   const imageCount = project?.images?.length ?? 0;
   const hasVideo = Boolean(project?.video_url);
   const canShowVideo = hasVideo && isDesktopViewport && !previewMode;

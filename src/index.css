@@ -71,6 +71,10 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: 'DM Sans', sans-serif;
+    background-image:
+      radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--blue) 8%, transparent), transparent 42rem),
+      radial-gradient(ellipse at 94% 14%, color-mix(in srgb, var(--green) 6%, transparent), transparent 38rem);
+    background-repeat: no-repeat;
   }
   h1, h2, h3, h4, h5, h6 { font-family: 'Manrope', sans-serif; letter-spacing: 0.015em; }
   ::selection { color: white; background: var(--blue); }
@@ -102,14 +106,16 @@ a, button {
 .skip-to-content:focus { transform: translateY(0); }
 #main-content { scroll-margin-block-start: calc(var(--site-nav-height, 76px) + 1rem); }
 .route-main:focus { outline: none; }
-.route-loading { display: grid; min-height: 100svh; place-items: center; padding: 2rem 1.25rem; background: hsl(var(--background)); }
-.route-loading__skeleton { display: grid; width: min(100%, 52rem); gap: 1rem; }
-.route-loading__bar,.route-loading__block { display: block; border-radius: .75rem; background: hsl(var(--muted)); }
+.route-loading { position: relative; isolation: isolate; display: grid; min-height: 100svh; place-items: center; overflow: hidden; padding: 2rem 1.25rem; background: radial-gradient(ellipse at 50% 18%, color-mix(in srgb,var(--blue) 10%,transparent),transparent 42rem), hsl(var(--background)); }
+.route-loading__skeleton { position: relative; display: grid; width: min(100%, 52rem); gap: 1rem; overflow: hidden; border: 1px solid color-mix(in srgb,hsl(var(--border)) 80%,transparent); padding: clamp(1rem,3vw,2rem); background: linear-gradient(145deg,color-mix(in srgb,hsl(var(--card)) 78%,transparent),color-mix(in srgb,var(--blue) 5%,hsl(var(--background)))); box-shadow: inset 0 1px color-mix(in srgb,hsl(var(--foreground)) 7%,transparent),0 28px 70px -54px rgb(var(--shadow-rgb) / .56); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.route-loading__bar,.route-loading__block { position: relative; display: block; overflow: hidden; border: 1px solid color-mix(in srgb,hsl(var(--border)) 46%,transparent); border-radius: .2rem; background: linear-gradient(110deg,color-mix(in srgb,hsl(var(--muted)) 82%,transparent),color-mix(in srgb,hsl(var(--card)) 70%,transparent)); }
 .route-loading__bar { height: .9rem; }
 .route-loading__bar--title { width: min(68%, 22rem); height: 2.25rem; }
 .route-loading__bar--copy { width: min(92%, 42rem); }
 .route-loading__bar--copy-short { width: min(62%, 28rem); }
-.route-loading__block { width: 100%; height: min(44svh, 22rem); margin-top: .5rem; border-radius: 1rem; }
+.route-loading__block { width: 100%; height: min(44svh, 22rem); margin-top: .5rem; border-radius: .35rem; }
+.route-loading__bar::after,.route-loading__block::after { position: absolute; inset: 0; background: linear-gradient(100deg,transparent 20%,color-mix(in srgb,hsl(var(--foreground)) 8%,transparent) 48%,transparent 76%); content: ''; transform: translateX(-100%); animation: route-skeleton-shimmer 1.9s ease-in-out infinite; }
+@keyframes route-skeleton-shimmer { to { transform: translateX(100%); } }
 .seo-static-page { box-sizing: border-box; width: min(100%, 80rem); min-height: 100vh; margin: 0 auto; padding: clamp(6rem, 12vh, 9rem) clamp(1.25rem, 5vw, 4rem) 5rem; color: hsl(var(--foreground)); background: hsl(var(--background)); }
 .seo-static-brand { display: inline-flex; flex-wrap: wrap; gap: .4rem; margin-bottom: clamp(2.5rem, 7vh, 5rem); color: hsl(var(--foreground)); font-family: 'Manrope', sans-serif; font-size: .9rem; font-weight: 800; text-decoration: none; }
 .seo-static-brand span { color: hsl(var(--muted-foreground)); font-weight: 500; }
@@ -162,4 +168,8 @@ a, button {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading__bar::after,.route-loading__block::after { animation: none; transform: none; opacity: .25; }
 }
